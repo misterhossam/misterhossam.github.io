@@ -1217,22 +1217,14 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function alreadyHtml() {
-        var score = typeof state.score === 'number' ? state.score : 0;
-        var total = state.total || TOTAL;
-        var review = (state.info && state.info.answers_visible && state.key)
-            ? reviewHtml(state.answers.length ? state.answers : null, state.key)
-            : answersNote();
         return stripHtml() +
             '<section class="ex-card ex-result">' +
-                '<p class="ex-result-eyebrow">إنت سلّمت خلاص</p>' +
-                ringHtml(score, total) +
-                (state.name ? '<p class="ex-result-name">' + esc(state.name) + '</p>' : '') +
-                '<p class="ex-verdict">الرقم ده عليه تسليم واحد خلاص، ومفيش إعادة للامتحان. دي درجتك اللي سجّلتها.</p>' +
+                '<p class="ex-result-eyebrow">التسليم مسجّل</p>' +
+                '<p class="ex-verdict">الرقم ده سلّم الامتحان قبل كده، ومينفعش يتقدّم تاني. لو في مشكلة في التسليم كلم المستر.</p>' +
                 '<div class="ex-actions">' +
-                    '<a class="ex-btn ex-btn-gold" href="' + esc(shareHref()) + '" target="_blank" rel="noopener noreferrer">' + icon('share', 'ex-icon-sm') + 'ابعت على واتساب</a>' +
+                    '<a class="ex-btn ex-btn-gold" href="tel:' + TEACHER_PHONE + '">' + icon('phone', 'ex-icon-sm') + 'كلم المستر</a>' +
                 '</div>' +
             '</section>' +
-            review +
             '<div class="ex-sign"><span class="ex-sign-label">إعداد</span><span class="ex-sign-name">' + TEACHER_NAME + '</span><a class="ex-sign-phone" href="tel:' + TEACHER_PHONE + '"><bdi>' + TEACHER_PHONE + '</bdi></a></div>' +
             footerHtml();
     }
@@ -1498,8 +1490,7 @@ body { margin: 0; background: #f0e8da; }
                     state.busy = false;
                     state.name = cleanName;
                     state.phone = cleanPhone;
-                    state.score = res.score;
-                    state.total = res.total || TOTAL;
+                    state.score = null;
                     state.phase = 'already';
                     render();
                     scrollTop();
@@ -1617,7 +1608,7 @@ body { margin: 0; background: #f0e8da; }
         heroEl.setAttribute('data-compact', (state.phase === 'intro' || state.phase === 'loading') ? 'false' : 'true');
         if (state.phase === 'intro') bindIntro();
         else if (state.phase === 'quiz') bindQuiz();
-        else if (state.phase === 'result' || state.phase === 'already') drawRing();
+        else if (state.phase === 'result') drawRing();
         else if (state.phase === 'error') bindRetry();
     }
 
