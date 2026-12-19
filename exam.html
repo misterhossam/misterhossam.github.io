@@ -579,7 +579,9 @@ body { margin: 0; background: #f0e8da; }
 (function () {
     'use strict';
 
-    var TOTAL = 15;
+    var MCQ_COUNT = 10;
+    var TF_COUNT = 5;
+    var TOTAL = MCQ_COUNT + TF_COUNT;
     var TIME_LIMIT = 15 * 60;
     var STORE_KEY = 'exam-mohamed-ali.v1';
     // DRAFT: الأسئلة اللي تحت مكانها مؤقت لحد ما الأسئلة النهائية توصل.
@@ -592,6 +594,7 @@ body { margin: 0; background: #f0e8da; }
     var LESSON_TITLE = 'محمد علي';
     var LESSON_SUB = 'الوحدة الثانية · منهج ٢٠٢٧';
     var LETTERS = ['أ', 'ب', 'ج', 'د'];
+    var EXAM_SLUG = 'unit2';
 
     var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
     var PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
@@ -601,21 +604,161 @@ body { margin: 0; background: #f0e8da; }
     }
 
     var QUESTIONS = [
-        { id: 1, type: 'mcq', q: "رتّب الأحداث التالية ترتيبًا زمنيًا من الأقدم إلى الأحدث:", options: ["ثورة الشعب المصري على البرديسي — فرمان نقل محمد علي إلى سالونيك — حملة فريزر — مذبحة القلعة.", "فرمان نقل محمد علي إلى سالونيك — ثورة الشعب المصري على البرديسي — مذبحة القلعة — حملة فريزر.", "حملة فريزر — ثورة الشعب المصري على البرديسي — فرمان نقل محمد علي إلى سالونيك — مذبحة القلعة.", "ثورة الشعب المصري على البرديسي — حملة فريزر — فرمان نقل محمد علي إلى سالونيك — مذبحة القلعة."], correct: 0, why: "ثورة الشعب على البرديسي ١٨٠٤م، فرمان نقل محمد علي إلى سالونيك ١٨٠٦م، حملة فريزر ١٨٠٧م، مذبحة القلعة ١٨١١م." },
-        { id: 2, type: 'mcq', q: "أي الأحداث التالية وقع في عام ١٨٠٦م؟", options: ["ثورة الشعب المصري على البرديسي وإجباره على مغادرة القاهرة.", "فرمان بتعيين موسى باشا واليًا على مصر ونقل محمد علي إلى ولاية سالونيك.", "حملة فريزر على مصر.", "مذبحة القلعة."], correct: 1, why: "في ١٨٠٦م صدر فرمان بتعيين موسى باشا واليًا على مصر ونقل محمد علي إلى ولاية سالونيك." },
-        { id: 3, type: 'mcq', q: "أي العبارات التالية غير صحيحة عن حملة فريزر؟", options: ["أرسلتها إنجلترا بهدف احتلال مصر ومساعدة محمد بك الألفي على إقامة حكم موالٍ لها.", "استولت على الإسكندرية، ثم أرسلت فرقتين عسكريتين إلى رشيد والحماد.", "نجحت في السيطرة على رشيد بعد انضمام جيش محمد علي إلى أهالي الحماد.", "انسحبت من مصر في العام نفسه الذي وصلت فيه."], correct: 2, why: "الفرقتان فشلتا في السيطرة على رشيد والحماد، وانضمام جيش محمد علي كان لأهالي الحماد ضد الحملة، لا معها." },
-        { id: 4, type: 'mcq', q: "ما التفسير الصحيح لتحوّل موقف محمد علي من تأييد مطالب الزعامة الشعبية إلى التخلص منها؟", options: ["إدراكه أن الزعامة الشعبية أصبحت خطرًا على مكانته، ورغبته في الانفراد بحكم مصر.", "رفض الزعامة الشعبية دفع الضرائب التي قررها السلطان العثماني.", "مطالبة الزعامة الشعبية بعزل خورشيد باشا وتولية محمد علي واليًا.", "انضمام الزعامة الشعبية إلى حملة فريزر ضد جيش محمد علي."], correct: 0, why: "أدرك محمد علي خطورة الزعامة الشعبية على مكانته، ورغب في التخلص منها للانفراد بحكم مصر." },
-        { id: 5, type: 'mcq', q: "أي العبارات التالية تصف نظام الاحتكار في عصر محمد علي وصفًا صحيحًا؟", options: ["جعل الدولة المالك الوحيد للإنتاج والتجارة، وفرض على الفلاحين زراعة محاصيل محددة يشتريها منهم بسعر محدد.", "منح الفلاح حق توريث الأرض لأبنائه والحرية في تصريف محاصيله.", "ألغى ملكية الدولة للأراضي الزراعية ووزعها على كبار الملاك.", "قصر بيع المحاصيل الزراعية على التجار الأوروبيين داخل مصر."], correct: 0, why: "الاحتكار جعل الدولة المالك الوحيد للإنتاج والتجارة، وفرض على الفلاح زراعة محاصيل محددة يشتريها بسعر محدد." },
-        { id: 6, type: 'mcq', q: "أنشأ محمد علي المدارس العليا مثل الطب والصيدلة والزراعة والمهندسخانة. وتدل هذه السياسة على أن هدفه الأول من التعليم كان:", options: ["إعداد موظفين وفنيين ومتخصصين لسد احتياجات المصالح الحكومية والجيش والأسطول.", "نشر التعليم العام بين جميع أبناء الفلاحين.", "إعداد التلاميذ للالتحاق بالمدارس في أوروبا.", "منافسة المدارس التي أنشأها خلفاؤه من بعده."], correct: 0, why: "كان يحتاج موظفين للمصالح الحكومية وفنيين ومتخصصين لسد احتياجات الجيش والأسطول." },
-        { id: 7, type: 'mcq', q: "أي مما يلي يُعد من نتائج معاهدة لندن ١٨٤٠م؟", options: ["تقليل عدد الجيش المصري وإغلاق عدد كبير من المدارس والمصانع.", "حصول محمد علي على ولاية عكا حكمًا وراثيًا في أسرته.", "استقلال مصر التام عن الدولة العثمانية.", "زيادة عدد المدارس والمصانع لمواجهة الأسطول البريطاني."], correct: 0, why: "من نتائجها فشل مشروع الاستقلال، والانسحاب من الأراضي، وتقليل الجيش، وإغلاق مدارس ومصانع، وتدهور الصناعات الوطنية." },
-        { id: 8, type: 'mcq', q: "رتّب الأحداث التالية ترتيبًا زمنيًا من الأقدم إلى الأحدث:", options: ["عقد الامتياز الأول لقناة السويس — أول قرض لمصر من بنك بريطاني — إنشاء مجلس شورى النواب — إنشاء صندوق الدين.", "أول قرض لمصر من بنك بريطاني — عقد الامتياز الأول لقناة السويس — إنشاء صندوق الدين — إنشاء مجلس شورى النواب.", "عقد الامتياز الأول لقناة السويس — إنشاء مجلس شورى النواب — أول قرض لمصر من بنك بريطاني — إنشاء صندوق الدين.", "إنشاء مجلس شورى النواب — عقد الامتياز الأول لقناة السويس — أول قرض لمصر من بنك بريطاني — إنشاء صندوق الدين."], correct: 0, why: "الامتياز الأول ١٨٥٤م، أول قرض ١٨٦٢م في عهد سعيد، مجلس شورى النواب ١٨٦٦م، صندوق الدين ١٨٧٦م." },
-        { id: 9, type: 'mcq', q: "أي الأعمال التالية يُنسب إلى عباس حلمي الأول؟", options: ["إصلاح الطريق البري بين القاهرة والسويس، والبدء في مد خط سكة حديد بين القاهرة والإسكندرية.", "إلغاء ديوان المدارس، وتجهيز مخازن في بولاق لحفظ الآثار.", "إنشاء مجلس شورى النواب.", "إصدار اللائحة السعيدية."], correct: 0, why: "من أعمال عباس حلمي الأول إصلاح الطريق البري القاهرة–السويس والبدء في سكة حديد القاهرة–الإسكندرية والخطوط التلغرافية. الاختيار ب من أعمال محمد سعيد باشا." },
-        { id: 10, type: 'mcq', q: "ما السبب الظاهري الذي اتخذه محمد علي لبدء حروبه على الشام؟", options: ["امتناع عبد الله باشا والي عكا عن إرسال الأخشاب اللازمة لإعادة بناء الأسطول المصري.", "رغبة السلطان العثماني في ضم الشام إلى مصر.", "محاولة إنجلترا إقامة حكم موالٍ لها في الشام.", "تأمين طريق التجارة المصري إلى الهند."], correct: 0, why: "اتخذ خلافه مع عبد الله باشا والي عكا سببًا ظاهريًا، بعد امتناعه عن إرسال الأخشاب اللازمة لإعادة بناء الأسطول الذي تحطم في نافارين." },
-        { id: 11, type: 'tf', q: "ظل الفلاح في عصر محمد علي أجيرًا في أرضه، ولم تكن الأرض تُورَّث عنه.", options: ['صح', 'غلط'], correct: 0, why: "لم تكن الأرض تورَّث، فظل الفلاح أجيرًا في أرضه." },
-        { id: 12, type: 'tf', q: "تولّى إبراهيم باشا حكم مصر بعد وفاة والده محمد علي، وحكم عدة سنوات.", options: ['صح', 'غلط'], correct: 1, why: "تولّى الحكم بعد مرض والده لا بعد وفاته، ولم يبقَ في الحكم إلا عدة أشهر ومات قبل والده." },
-        { id: 13, type: 'tf', q: "استعان السلطان العثماني بمحمد علي لإخماد الثورة في المورة، وانتهت بتدمير الأسطولين العثماني والمصري في معركة نافارين.", options: ['صح', 'غلط'], correct: 0, why: "أرسل السلطان محمد علي لإخماد ثورة المورة، وتدمر الأسطولان في نافارين ١٨٢٧م." },
-        { id: 14, type: 'tf', q: "كان لمجلس شورى النواب حق الاعتراض على القوانين والضرائب وإصدار قرارات ملزمة.", options: ['صح', 'غلط'], correct: 1, why: "دوره استشاري فقط، يناقش القوانين والضرائب دون حق الاعتراض أو إصدار قرارات ملزمة." },
-        { id: 15, type: 'tf', q: "كان أول قرض خارجي حصلت عليه مصر في عهد الخديو إسماعيل عام ١٨٦٢م.", options: ['صح', 'غلط'], correct: 1, why: "أول قرض كان في عهد محمد سعيد باشا عام ١٨٦٢م من أحد البنوك البريطانية." }
+            {
+                    "id": 1,
+                    "type": "mcq",
+                    "q": "رتّب الأحداث التالية ترتيبًا زمنيًا من الأقدم إلى الأحدث:",
+                    "options": [
+                            "ثورة الشعب المصري على البرديسي — فرمان نقل محمد علي إلى سالونيك — حملة فريزر — مذبحة القلعة.",
+                            "فرمان نقل محمد علي إلى سالونيك — ثورة الشعب المصري على البرديسي — مذبحة القلعة — حملة فريزر.",
+                            "حملة فريزر — ثورة الشعب المصري على البرديسي — فرمان نقل محمد علي إلى سالونيك — مذبحة القلعة.",
+                            "ثورة الشعب المصري على البرديسي — حملة فريزر — فرمان نقل محمد علي إلى سالونيك — مذبحة القلعة."
+                    ]
+            },
+            {
+                    "id": 2,
+                    "type": "mcq",
+                    "q": "أي الأحداث التالية وقع في عام ١٨٠٦م؟",
+                    "options": [
+                            "ثورة الشعب المصري على البرديسي وإجباره على مغادرة القاهرة.",
+                            "فرمان بتعيين موسى باشا واليًا على مصر ونقل محمد علي إلى ولاية سالونيك.",
+                            "حملة فريزر على مصر.",
+                            "مذبحة القلعة."
+                    ]
+            },
+            {
+                    "id": 3,
+                    "type": "mcq",
+                    "q": "أي العبارات التالية غير صحيحة عن حملة فريزر؟",
+                    "options": [
+                            "أرسلتها إنجلترا بهدف احتلال مصر ومساعدة محمد بك الألفي على إقامة حكم موالٍ لها.",
+                            "استولت على الإسكندرية، ثم أرسلت فرقتين عسكريتين إلى رشيد والحماد.",
+                            "نجحت في السيطرة على رشيد بعد انضمام جيش محمد علي إلى أهالي الحماد.",
+                            "انسحبت من مصر في العام نفسه الذي وصلت فيه."
+                    ]
+            },
+            {
+                    "id": 4,
+                    "type": "mcq",
+                    "q": "ما التفسير الصحيح لتحوّل موقف محمد علي من تأييد مطالب الزعامة الشعبية إلى التخلص منها؟",
+                    "options": [
+                            "إدراكه أن الزعامة الشعبية أصبحت خطرًا على مكانته، ورغبته في الانفراد بحكم مصر.",
+                            "رفض الزعامة الشعبية دفع الضرائب التي قررها السلطان العثماني.",
+                            "مطالبة الزعامة الشعبية بعزل خورشيد باشا وتولية محمد علي واليًا.",
+                            "انضمام الزعامة الشعبية إلى حملة فريزر ضد جيش محمد علي."
+                    ]
+            },
+            {
+                    "id": 5,
+                    "type": "mcq",
+                    "q": "أي العبارات التالية تصف نظام الاحتكار في عصر محمد علي وصفًا صحيحًا؟",
+                    "options": [
+                            "جعل الدولة المالك الوحيد للإنتاج والتجارة، وفرض على الفلاحين زراعة محاصيل محددة يشتريها منهم بسعر محدد.",
+                            "منح الفلاح حق توريث الأرض لأبنائه والحرية في تصريف محاصيله.",
+                            "ألغى ملكية الدولة للأراضي الزراعية ووزعها على كبار الملاك.",
+                            "قصر بيع المحاصيل الزراعية على التجار الأوروبيين داخل مصر."
+                    ]
+            },
+            {
+                    "id": 6,
+                    "type": "mcq",
+                    "q": "أنشأ محمد علي المدارس العليا مثل الطب والصيدلة والزراعة والمهندسخانة. وتدل هذه السياسة على أن هدفه الأول من التعليم كان:",
+                    "options": [
+                            "إعداد موظفين وفنيين ومتخصصين لسد احتياجات المصالح الحكومية والجيش والأسطول.",
+                            "نشر التعليم العام بين جميع أبناء الفلاحين.",
+                            "إعداد التلاميذ للالتحاق بالمدارس في أوروبا.",
+                            "منافسة المدارس التي أنشأها خلفاؤه من بعده."
+                    ]
+            },
+            {
+                    "id": 7,
+                    "type": "mcq",
+                    "q": "أي مما يلي يُعد من نتائج معاهدة لندن ١٨٤٠م؟",
+                    "options": [
+                            "تقليل عدد الجيش المصري وإغلاق عدد كبير من المدارس والمصانع.",
+                            "حصول محمد علي على ولاية عكا حكمًا وراثيًا في أسرته.",
+                            "استقلال مصر التام عن الدولة العثمانية.",
+                            "زيادة عدد المدارس والمصانع لمواجهة الأسطول البريطاني."
+                    ]
+            },
+            {
+                    "id": 8,
+                    "type": "mcq",
+                    "q": "رتّب الأحداث التالية ترتيبًا زمنيًا من الأقدم إلى الأحدث:",
+                    "options": [
+                            "عقد الامتياز الأول لقناة السويس — أول قرض لمصر من بنك بريطاني — إنشاء مجلس شورى النواب — إنشاء صندوق الدين.",
+                            "أول قرض لمصر من بنك بريطاني — عقد الامتياز الأول لقناة السويس — إنشاء صندوق الدين — إنشاء مجلس شورى النواب.",
+                            "عقد الامتياز الأول لقناة السويس — إنشاء مجلس شورى النواب — أول قرض لمصر من بنك بريطاني — إنشاء صندوق الدين.",
+                            "إنشاء مجلس شورى النواب — عقد الامتياز الأول لقناة السويس — أول قرض لمصر من بنك بريطاني — إنشاء صندوق الدين."
+                    ]
+            },
+            {
+                    "id": 9,
+                    "type": "mcq",
+                    "q": "أي الأعمال التالية يُنسب إلى عباس حلمي الأول؟",
+                    "options": [
+                            "إصلاح الطريق البري بين القاهرة والسويس، والبدء في مد خط سكة حديد بين القاهرة والإسكندرية.",
+                            "إلغاء ديوان المدارس، وتجهيز مخازن في بولاق لحفظ الآثار.",
+                            "إنشاء مجلس شورى النواب.",
+                            "إصدار اللائحة السعيدية."
+                    ]
+            },
+            {
+                    "id": 10,
+                    "type": "mcq",
+                    "q": "ما السبب الظاهري الذي اتخذه محمد علي لبدء حروبه على الشام؟",
+                    "options": [
+                            "امتناع عبد الله باشا والي عكا عن إرسال الأخشاب اللازمة لإعادة بناء الأسطول المصري.",
+                            "رغبة السلطان العثماني في ضم الشام إلى مصر.",
+                            "محاولة إنجلترا إقامة حكم موالٍ لها في الشام.",
+                            "تأمين طريق التجارة المصري إلى الهند."
+                    ]
+            },
+            {
+                    "id": 11,
+                    "type": "tf",
+                    "q": "ظل الفلاح في عصر محمد علي أجيرًا في أرضه، ولم تكن الأرض تُورَّث عنه.",
+                    "options": [
+                            "صح",
+                            "غلط"
+                    ]
+            },
+            {
+                    "id": 12,
+                    "type": "tf",
+                    "q": "تولّى إبراهيم باشا حكم مصر بعد وفاة والده محمد علي، وحكم عدة سنوات.",
+                    "options": [
+                            "صح",
+                            "غلط"
+                    ]
+            },
+            {
+                    "id": 13,
+                    "type": "tf",
+                    "q": "استعان السلطان العثماني بمحمد علي لإخماد الثورة في المورة، وانتهت بتدمير الأسطولين العثماني والمصري في معركة نافارين.",
+                    "options": [
+                            "صح",
+                            "غلط"
+                    ]
+            },
+            {
+                    "id": 14,
+                    "type": "tf",
+                    "q": "كان لمجلس شورى النواب حق الاعتراض على القوانين والضرائب وإصدار قرارات ملزمة.",
+                    "options": [
+                            "صح",
+                            "غلط"
+                    ]
+            },
+            {
+                    "id": 15,
+                    "type": "tf",
+                    "q": "كان أول قرض خارجي حصلت عليه مصر في عهد الخديو إسماعيل عام ١٨٦٢م.",
+                    "options": [
+                            "صح",
+                            "غلط"
+                    ]
+            }
     ];
 
     var ICONS = {
@@ -651,11 +794,19 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function verdict(score) {
+        var ratio = score / TOTAL;
+        var visible = !!(state.info && state.info.answers_visible);
         if (score === TOTAL) return 'كامل، مفيش غلطة واحدة.';
-        if (score >= 16) return 'قوي. راجع اللي غلطت فيه تحت وتبقى تمام.';
-        if (score >= 12) return 'كويس. راجع اللي غلطت فيه تحت، هتلاقيه مشروح.';
-        if (score >= 8) return 'نص ونص. الشرح تحت هيوصّلك اللي فاتك.';
-        return 'محتاج مراجعة. اقرأ الشرح تحت، ده هيوضّحلك اللي فاتك.';
+        if (visible) {
+            if (ratio >= 0.85) return 'قوي. راجع اللي غلطت فيه تحت وتبقى تمام.';
+            if (ratio >= 0.7) return 'كويس. راجع اللي غلطت فيه تحت، هتلاقيه مشروح.';
+            if (ratio >= 0.5) return 'نص ونص. الشرح تحت هيوصّلك اللي فاتك.';
+            return 'محتاج مراجعة. اقرأ الشرح تحت، ده هيوضّحلك اللي فاتك.';
+        }
+        if (ratio >= 0.85) return 'قوي جدًا، ناقصك حاجات بسيطة.';
+        if (ratio >= 0.7) return 'كويس، محتاج تراجع اللي فاتك.';
+        if (ratio >= 0.5) return 'نص ونص، محتاج مراجعة جدية.';
+        return 'محتاج مراجعة من أول الدرس.';
     }
 
     function band(score) {
@@ -683,29 +834,60 @@ body { margin: 0; background: #f0e8da; }
     var SUPABASE_URL = 'https://mldsotegtumgysrtnrwt.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_sJm-HQoWTKFeQuJGVRBcag_MIr0S3MN';
 
-    function saveResult(result) {
+    // ===== قاعدة البيانات =====
+    // المفتاح ده publishable (عام بطبيعته). القراءة مقفولة، والكتابة بتمر على دوال
+    // في السيرفر، فهي اللي بتحسب الدرجة وبتمنع التسليم التاني وبتخفي الإجابات.
+    var SUPABASE_URL = 'https://mldsotegtumgysrtnrwt.supabase.co';
+    var SUPABASE_KEY = 'sb_publishable_sJm-HQoWTKFeQuJGVRBcag_MIr0S3MN';
+
+    function rpc(name, body) {
+        return window.fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+            method: 'POST',
+            headers: {
+                'apikey': SUPABASE_KEY,
+                'Authorization': 'Bearer ' + SUPABASE_KEY,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+        }).then(function (res) {
+            if (!res.ok) throw new Error('http ' + res.status);
+            return res.json();
+        });
+    }
+
+    function loadExam() { return rpc('exam_info', { p_slug: EXAM_SLUG }); }
+    function checkPhone(phone) { return rpc('exam_check', { p_slug: EXAM_SLUG, p_phone: phone }); }
+    function submitExam(name, phone, answers) {
+        return rpc('exam_submit', { p_slug: EXAM_SLUG, p_name: name, p_phone: phone, p_answers: answers });
+    }
+    function loadKey() { return rpc('exam_key', { p_slug: EXAM_SLUG }); }
+
+    // ترتيب الاختيارات بيتلخبط لكل طالب مرة واحدة أول ما الصفحة تفتح،
+    // والإجابة الصح بتتنقل مع اختيارها. صح/غلط ترتيبها ثابت.
+    var ORDER = QUESTIONS.map(function (item) {
+        var idx = item.options.map(function (unused, i) { return i; });
+        if (item.type === 'tf') return idx;
+        for (var i = idx.length - 1; i > 0; i -= 1) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+        }
+        return idx;
+    });
+
+    function letterOf(qIndex, canonical) {
+        var pos = ORDER[qIndex].indexOf(canonical);
+        return pos < 0 ? '' : LETTERS[pos];
+    }
+
+    function dateText(iso) {
+        if (!iso) return '';
         try {
-            if (!SUPABASE_URL || !SUPABASE_KEY) return false;
-            void fetch(SUPABASE_URL + '/rest/v1/exam_results', {
-                method: 'POST',
-                headers: {
-                    'apikey': SUPABASE_KEY,
-                    'Content-Type': 'application/json',
-                    'Prefer': 'return=minimal'
-                },
-                body: JSON.stringify({
-                    name: String(result.name || '').slice(0, 80),
-                    phone: String(result.phone || '').slice(0, 20),
-                    score: Number(result.score) || 0,
-                    total: Number(result.total) || 0,
-                    answers: result.answers || [],
-                    finished_at: result.finishedAt || new Date().toISOString()
-                }),
-                keepalive: true
-            }).catch(function () { /* الحفظ فشل: الطالب بيكمّل ويشوف درجته عادي */ });
-            return true;
+            var d = new Date(iso);
+            var date = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+            var time = d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+            return date + ' الساعة ' + time;
         } catch (error) {
-            return false;
+            return '';
         }
     }
 
@@ -734,19 +916,105 @@ body { margin: 0; background: #f0e8da; }
 
     var stored = loadStored();
     var state = {
-        phase: 'intro',
+        phase: 'loading',
         name: stored.name || '',
         phone: stored.phone || '',
         answers: [],
         index: 0,
         remaining: TIME_LIMIT,
-        timedOut: false
+        timedOut: false,
+        info: null,
+        key: null,
+        score: null,
+        total: TOTAL,
+        busy: false,
+        message: ''
     };
 
     var root = document.getElementById('app');
     var heroEl = null;
     var bodyEl = null;
     var ticker = null;
+
+    function cardHtml(title, body) {
+        return '<section class="ex-card ex-lesson">' +
+            '<h2 class="ex-lesson-title">' + title + '</h2>' +
+            '<p class="ex-lesson-intro">' + body + '</p>' +
+        '</section>';
+    }
+
+    function loadingHtml() {
+        return stripHtml() + cardHtml('لحظة…', 'بنجهّز الامتحان.') + footerHtml();
+    }
+
+    function errorHtml() {
+        var msg = state.message || 'الصفحة مش قادرة توصل للسيرفر. اتأكد من النت وجرّب تاني.';
+        return stripHtml() +
+            cardHtml('مش قادر أكمّل', msg) +
+            '<section class="ex-card"><button type="button" class="ex-btn ex-btn-gold ex-btn-block" id="btn-retry">جرّب تاني</button></section>' +
+            footerHtml();
+    }
+
+    function notOpenHtml() {
+        var when = state.info ? dateText(state.info.opens_at) : '';
+        return stripHtml() +
+            cardHtml('الامتحان لسه مفتحش', 'الامتحان هيفتح ' + when + '. ارجع في الميعاد.') +
+            footerHtml();
+    }
+
+    function closedHtml() {
+        return stripHtml() +
+            cardHtml('الامتحان قفل', 'الامتحان ده قفل، وده نص الأسئلة والإجابات الصح والشرح للمراجعة.') +
+            reviewHtml(null, state.key) +
+            '<div class="ex-sign"><span class="ex-sign-label">إعداد</span><span class="ex-sign-name">' + TEACHER_NAME + '</span><a class="ex-sign-phone" href="tel:' + TEACHER_PHONE + '"><bdi>' + TEACHER_PHONE + '</bdi></a></div>' +
+            footerHtml();
+    }
+
+    function submittingHtml() {
+        return stripHtml() + cardHtml('بنسجّل إجابتك…', 'استنى لحظة، من غير ما تقفل الصفحة.') + footerHtml();
+    }
+
+    function ringHtml(score, total) {
+        var radius = 52;
+        var length = 2 * Math.PI * radius;
+        return '<div class="ex-ring" data-band="' + band(score) + '" role="img" aria-label="درجتك ' + ar(score) + ' من ' + ar(total) + '">' +
+            '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+                '<circle class="ex-ring-track" cx="60" cy="60" r="' + radius + '"/>' +
+                '<circle class="ex-ring-value" cx="60" cy="60" r="' + radius + '" stroke-dasharray="' + length.toFixed(2) + '" stroke-dashoffset="' + length.toFixed(2) + '"/>' +
+            '</svg>' +
+            '<div class="ex-ring-center" aria-hidden="true">' +
+                '<span class="ex-ring-score">' + ar(score) + '</span>' +
+                '<span class="ex-ring-of">من ' + ar(total) + '</span>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function answersNote() {
+        if (state.info && state.info.answers_visible) return '';
+        var when = state.info ? ' — ' + dateText(state.info.closes_at) : '';
+        return '<p class="ex-note">الإجابات الصح والشرح هيظهروا للكل بعد ما الامتحان يقفل' + when + '.</p>';
+    }
+
+    function alreadyHtml() {
+        var score = typeof state.score === 'number' ? state.score : 0;
+        var total = state.total || TOTAL;
+        var review = (state.info && state.info.answers_visible && state.key)
+            ? reviewHtml(state.answers.length ? state.answers : null, state.key)
+            : answersNote();
+        return stripHtml() +
+            '<section class="ex-card ex-result">' +
+                '<p class="ex-result-eyebrow">إنت سلّمت خلاص</p>' +
+                ringHtml(score, total) +
+                (state.name ? '<p class="ex-result-name">' + esc(state.name) + '</p>' : '') +
+                '<p class="ex-verdict">الرقم ده عليه تسليم واحد خلاص، ومفيش إعادة للامتحان. دي درجتك اللي سجّلتها.</p>' +
+                '<div class="ex-actions">' +
+                    '<a class="ex-btn ex-btn-gold" href="' + esc(shareHref()) + '" target="_blank" rel="noopener noreferrer">' + icon('share', 'ex-icon-sm') + 'ابعت على واتساب</a>' +
+                '</div>' +
+            '</section>' +
+            review +
+            '<div class="ex-sign"><span class="ex-sign-label">إعداد</span><span class="ex-sign-name">' + TEACHER_NAME + '</span><a class="ex-sign-phone" href="tel:' + TEACHER_PHONE + '"><bdi>' + TEACHER_PHONE + '</bdi></a></div>' +
+            footerHtml();
+    }
 
     function heroHtml() {
         return '' +
@@ -787,6 +1055,7 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function introHtml() {
+        var closes = state.info ? dateText(state.info.closes_at) : '';
         return '' +
             '<section class="ex-card ex-lesson">' +
                 '<div class="ex-chips">' +
@@ -796,7 +1065,8 @@ body { margin: 0; background: #f0e8da; }
                 '</div>' +
                 '<h2 class="ex-lesson-title">' + LESSON_TITLE + '</h2>' +
                 '<p class="ex-lesson-sub">' + LESSON_SUB + '</p>' +
-                '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال: ' + ar(10) + ' اختيار من متعدد و' + ar(5) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك والإجابة الصح والشرح.</p>' +
+                '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال: ' + ar(MCQ_COUNT) + ' اختيار من متعدد و' + ar(TF_COUNT) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك.</p>' +
+                (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل رقم موبايل. الإجابات والشرح يظهروا بعد القفل.</p>' : '') +
             '</section>' +
             '<section class="ex-card ex-form">' +
                 '<h3 class="ex-card-title">اكتب اسمك ورقمك</h3>' +
@@ -813,7 +1083,6 @@ body { margin: 0; background: #f0e8da; }
                 '<p class="ex-privacy">اسمك ورقمك بيوصلوا للمستر بس، ومحدش تاني بيقدر يشوفهم.</p>' +
                 '<p class="ex-error" id="f-error" role="alert" hidden></p>' +
                 '<button type="button" class="ex-btn ex-btn-gold ex-btn-block" id="btn-start">ابدأ الامتحان' + icon('arrow', 'ex-icon-sm ex-btn-flip') + '</button>' +
-
             '</section>' +
             footerHtml();
     }
@@ -829,16 +1098,17 @@ body { margin: 0; background: #f0e8da; }
         var item = QUESTIONS[state.index];
         var done = state.index + 1;
         var isTf = item.type === 'tf';
-        var options = item.options.map(function (text, i) {
+        var options = ORDER[state.index].map(function (canon, pos) {
+            var text = item.options[canon];
             if (isTf) {
-                var mark = i === 0 ? icon('check') : icon('cross');
-                return '<button type="button" class="ex-opt ex-opt-tf" data-kind="' + (i === 0 ? 'true' : 'false') + '" data-value="' + i + '">' +
+                var mark = canon === 0 ? icon('check') : icon('cross');
+                return '<button type="button" class="ex-opt ex-opt-tf" data-kind="' + (canon === 0 ? 'true' : 'false') + '" data-value="' + canon + '">' +
                     '<span class="ex-opt-mark">' + mark + '</span>' +
                     '<span class="ex-opt-text">' + text + '</span>' +
                 '</button>';
             }
-            return '<button type="button" class="ex-opt" data-value="' + i + '">' +
-                '<span class="ex-opt-letter">' + LETTERS[i] + '</span>' +
+            return '<button type="button" class="ex-opt" data-value="' + canon + '">' +
+                '<span class="ex-opt-letter">' + LETTERS[pos] + '</span>' +
                 '<span class="ex-opt-text">' + text + '</span>' +
             '</button>';
         }).join('');
@@ -859,51 +1129,49 @@ body { margin: 0; background: #f0e8da; }
             footerHtml();
     }
 
-    function reviewHtml(answers) {
+    function reviewHtml(answers, keyItems) {
+        var byId = {};
+        (keyItems || []).forEach(function (k) { byId[String(k.id)] = k; });
         var items = QUESTIONS.map(function (item, i) {
-            var mine = answers[i];
-            var ok = mine === item.correct;
+            var k = byId[String(item.id)] || {};
+            var correct = typeof k.correct === 'number' ? k.correct : -1;
             var isTf = item.type === 'tf';
-            var label = function (i) { return isTf ? item.options[i] : LETTERS[i] + ') ' + item.options[i]; };
-            var mineText = (mine === null || mine === undefined)
-                ? 'ماسبتش إجابة'
-                : label(mine);
+            var label = function (canon) {
+                if (canon < 0) return '—';
+                if (isTf) return item.options[canon];
+                var letter = letterOf(i, canon);
+                return (letter ? letter + ') ' : '') + item.options[canon];
+            };
+            var mine = answers ? answers[i] : null;
+            var answered = !(mine === null || mine === undefined);
+            var ok = answered && mine === correct;
+            var tags = '';
+            if (answers) {
+                tags += '<span class="ex-tag' + (ok ? '' : ' is-wrong') + '">إجابتك: ' + (answered ? label(mine) : 'ماسبتش إجابة') + '</span>';
+            }
+            tags += '<span class="ex-tag is-right">الإجابة الصحيحة: ' + label(correct) + '</span>';
             return '' +
-                '<li class="ex-review-item ' + (ok ? 'is-ok' : 'is-bad') + '">' +
+                '<li class="ex-review-item ' + (answers ? (ok ? 'is-ok' : 'is-bad') : 'is-ok') + '">' +
                     '<p class="ex-review-q"><span class="ex-review-n">' + ar(i + 1) + '</span><span>' + item.q + '</span></p>' +
-                    '<div class="ex-review-tags">' +
-                        '<span class="ex-tag' + (ok ? '' : ' is-wrong') + '">إجابتك: ' + mineText + '</span>' +
-                        '<span class="ex-tag is-right">الإجابة الصحيحة: ' + label(item.correct) + '</span>' +
-                    '</div>' +
-                    '<p class="ex-review-why">' + item.why + '</p>' +
+                    '<div class="ex-review-tags">' + tags + '</div>' +
+                    (k.why ? '<p class="ex-review-why">' + k.why + '</p>' : '') +
                 '</li>';
         }).join('');
-        return '<section class="ex-card ex-review"><h3 class="ex-card-title">المراجعة</h3><ol class="ex-review-list">' + items + '</ol></section>';
-    }
-
-    function scoreOf(answers) {
-        return QUESTIONS.reduce(function (total, item, i) { return total + (answers[i] === item.correct ? 1 : 0); }, 0);
+        return '<section class="ex-card ex-review"><h3 class="ex-card-title">الإجابات والشرح</h3><ol class="ex-review-list">' + items + '</ol></section>';
     }
 
     function resultHtml() {
-        var score = scoreOf(state.answers);
-        var radius = 52;
-        var length = 2 * Math.PI * radius;
+        var score = typeof state.score === 'number' ? state.score : 0;
+        var total = state.total || TOTAL;
         var unanswered = state.answers.filter(function (a) { return a === null || a === undefined; }).length;
+        var review = (state.info && state.info.answers_visible && state.key)
+            ? reviewHtml(state.answers, state.key)
+            : answersNote();
         return '' +
             stripHtml() +
             '<section class="ex-card ex-result">' +
                 '<p class="ex-result-eyebrow">نتيجة الامتحان</p>' +
-                '<div class="ex-ring" data-band="' + band(score) + '" role="img" aria-label="درجتك ' + ar(score) + ' من ' + ar(TOTAL) + '">' +
-                    '<svg viewBox="0 0 120 120" aria-hidden="true">' +
-                        '<circle class="ex-ring-track" cx="60" cy="60" r="' + radius + '"/>' +
-                        '<circle class="ex-ring-value" cx="60" cy="60" r="' + radius + '" stroke-dasharray="' + length.toFixed(2) + '" stroke-dashoffset="' + length.toFixed(2) + '"/>' +
-                    '</svg>' +
-                    '<div class="ex-ring-center" aria-hidden="true">' +
-                        '<span class="ex-ring-score">' + ar(score) + '</span>' +
-                        '<span class="ex-ring-of">من ' + ar(TOTAL) + '</span>' +
-                    '</div>' +
-                '</div>' +
+                ringHtml(score, total) +
                 (state.name ? '<p class="ex-result-name">' + esc(state.name) + '</p>' : '') +
                 '<p class="ex-verdict">' + verdict(score) + '</p>' +
                 (state.timedOut && unanswered > 0 ? '<p class="ex-note">خلص الوقت، و' + ar(unanswered) + ' سؤال ما اتجاوبوش واتحسبوا غلط.</p>' : '') +
@@ -911,7 +1179,7 @@ body { margin: 0; background: #f0e8da; }
                     '<a class="ex-btn ex-btn-gold" href="' + esc(shareHref()) + '" target="_blank" rel="noopener noreferrer">' + icon('share', 'ex-icon-sm') + 'ابعت على واتساب</a>' +
                 '</div>' +
             '</section>' +
-            reviewHtml(state.answers) +
+            review +
             '<div class="ex-sign"><span class="ex-sign-label">إعداد</span><span class="ex-sign-name">' + TEACHER_NAME + '</span><a class="ex-sign-phone" href="tel:' + TEACHER_PHONE + '"><bdi>' + TEACHER_PHONE + '</bdi></a></div>' +
             footerHtml();
     }
@@ -920,8 +1188,9 @@ body { margin: 0; background: #f0e8da; }
         var ring = root.querySelector('.ex-ring-value');
         if (!ring) return;
         var length = Number(ring.getAttribute('stroke-dasharray'));
-        var score = scoreOf(state.answers);
-        var fraction = Math.min(Math.max(score / TOTAL, 0), 1);
+        var score = typeof state.score === 'number' ? state.score : 0;
+        var total = state.total || TOTAL;
+        var fraction = Math.min(Math.max(score / total, 0), 1);
         var target = length * (1 - fraction);
         window.setTimeout(function () {
             ring.setAttribute('stroke-dashoffset', String(target));
@@ -974,7 +1243,17 @@ body { margin: 0; background: #f0e8da; }
         });
         startBtn.addEventListener('click', start);
 
+        function fail(text, input) {
+            state.busy = false;
+            startBtn.disabled = false;
+            startBtn.innerHTML = 'ابدأ الامتحان';
+            errorEl.textContent = text;
+            errorEl.hidden = false;
+            if (input) input.focus();
+        }
+
         function start() {
+            if (state.busy) return;
             var cleanName = nameInput.value.trim().replace(/\s+/g, ' ');
             if (cleanName.length < 2) {
                 errorEl.textContent = 'اكتب اسمك الأول.';
@@ -990,17 +1269,26 @@ body { margin: 0; background: #f0e8da; }
                 return;
             }
             errorEl.hidden = true;
-            state.name = cleanName;
-            state.phone = cleanPhone;
-            state.answers = QUESTIONS.map(function () { return null; });
-            state.index = 0;
-            state.remaining = TIME_LIMIT;
-            state.timedOut = false;
-            state.phase = 'quiz';
-            saveStored({ name: cleanName, phone: cleanPhone, lastScore: stored.lastScore });
-            render();
-            scrollTop();
-            startTicker();
+            state.busy = true;
+            startBtn.disabled = true;
+            startBtn.innerHTML = 'بنتأكد من الرقم…';
+            checkPhone(cleanPhone).then(function (res) {
+                if (res && res.already) {
+                    state.busy = false;
+                    state.name = cleanName;
+                    state.phone = cleanPhone;
+                    state.score = res.score;
+                    state.total = res.total || TOTAL;
+                    state.phase = 'already';
+                    render();
+                    scrollTop();
+                    return;
+                }
+                state.busy = false;
+                beginQuiz(cleanName, cleanPhone);
+            }).catch(function () {
+                fail('مش قادر أتأكد من الرقم دلوقتي — اتأكد من النت وجرّب تاني.', phoneInput);
+            });
         }
     }
 
@@ -1024,45 +1312,128 @@ body { margin: 0; background: #f0e8da; }
         });
     }
 
-    function finish() {
-        stopTicker();
-        var score = scoreOf(state.answers);
-        state.phase = 'result';
-        stored.lastScore = score;
-        saveStored({ name: state.name, phone: state.phone, lastScore: score });
-        saveResult({
-            name: state.name,
-            phone: state.phone,
-            score: score,
-            total: TOTAL,
-            answers: QUESTIONS.map(function (item, i) {
-                var picked = state.answers[i];
-                return { id: item.id, answer: (picked === null || picked === undefined) ? null : picked };
-            }),
-            finishedAt: new Date().toISOString()
-        });
+    function beginQuiz(cleanName, cleanPhone) {
+        state.name = cleanName;
+        state.phone = cleanPhone;
+        state.answers = QUESTIONS.map(function () { return null; });
+        state.index = 0;
+        state.remaining = TIME_LIMIT;
+        state.timedOut = false;
+        state.score = null;
+        state.phase = 'quiz';
+        saveStored({ name: cleanName, phone: cleanPhone, lastScore: stored.lastScore });
         render();
         scrollTop();
+        startTicker();
+    }
+
+    function finish() {
+        if (state.busy) return;
+        stopTicker();
+        state.busy = true;
+        state.phase = 'submitting';
+        render();
+        scrollTop();
+        var payload = QUESTIONS.map(function (item, i) {
+            var picked = state.answers[i];
+            return { id: item.id, answer: (picked === null || picked === undefined) ? null : picked };
+        });
+        submitExam(state.name, state.phone, payload).then(function (res) {
+            state.busy = false;
+            if (!res || res.ok !== true) {
+                state.phase = 'error';
+                state.message = (res && res.code === 'closed')
+                    ? 'الامتحان قفل قبل التسليم، فالتسليم مش مقبول. كلم المستر.'
+                    : 'التسليم مش تم. اضغط «جرّب تاني» وهنحاول تاني بإجاباتك.';
+                render();
+                return;
+            }
+            state.score = res.score;
+            state.total = res.total || TOTAL;
+            state.phase = res.already ? 'already' : 'result';
+            stored.lastScore = res.score;
+            saveStored({ name: state.name, phone: state.phone, lastScore: res.score });
+            render();
+            scrollTop();
+        }).catch(function () {
+            state.busy = false;
+            state.phase = 'error';
+            state.message = 'التسليم مش تم — النت فصل. إجاباتك لسه محفوظة، اضغط «جرّب تاني».';
+            render();
+        });
     }
 
     function bindResult() {
         drawRing();
     }
 
+    function bindRetry() {
+        var btn = document.getElementById('btn-retry');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            if (state.answers.length && state.answers.some(function (a) { return a !== null && a !== undefined; })) {
+                finish();
+            } else {
+                state.phase = 'loading';
+                render();
+                boot();
+            }
+        });
+    }
+
     function render() {
-        var html = state.phase === 'intro' ? introHtml() : state.phase === 'quiz' ? quizHtml() : resultHtml();
+        var html;
+        if (state.phase === 'loading') html = loadingHtml();
+        else if (state.phase === 'notopen') html = notOpenHtml();
+        else if (state.phase === 'closed') html = closedHtml();
+        else if (state.phase === 'intro') html = introHtml();
+        else if (state.phase === 'quiz') html = quizHtml();
+        else if (state.phase === 'submitting') html = submittingHtml();
+        else if (state.phase === 'result') html = resultHtml();
+        else if (state.phase === 'already') html = alreadyHtml();
+        else html = errorHtml();
         bodyEl.innerHTML = html;
-        heroEl.setAttribute('data-compact', state.phase === 'intro' ? 'false' : 'true');
+        heroEl.setAttribute('data-compact', (state.phase === 'intro' || state.phase === 'loading') ? 'false' : 'true');
         if (state.phase === 'intro') bindIntro();
         else if (state.phase === 'quiz') bindQuiz();
-        else bindResult();
+        else if (state.phase === 'result' || state.phase === 'already') drawRing();
+        else if (state.phase === 'error') bindRetry();
     }
 
     function boot() {
         root.innerHTML = '<div class="ex-page">' + heroHtml() + '<div class="ex-body" id="body"></div></div>';
         heroEl = document.getElementById('hero');
         bodyEl = document.getElementById('body');
+        state.phase = 'loading';
         render();
+        loadExam().then(function (info) {
+            if (!info || !info.slug) {
+                state.phase = 'error';
+                state.message = 'مش لاقي الامتحان على السيرفر. جرّب تحدّث الصفحة.';
+                render();
+                return;
+            }
+            state.info = info;
+            if (info.is_closed) {
+                return loadKey().then(function (res) {
+                    state.key = (res && res.ok && res.items) ? res.items : null;
+                    state.phase = state.key ? 'closed' : 'error';
+                    if (!state.key) state.message = 'الامتحان قفل، ومش قادر أجيب الإجابات دلوقتي. جرّب تاني.';
+                    render();
+                });
+            }
+            if (!info.is_open) {
+                state.phase = 'notopen';
+                render();
+                return;
+            }
+            state.phase = 'intro';
+            render();
+        }).catch(function () {
+            state.phase = 'error';
+            state.message = 'الصفحة مش قادرة توصل للسيرفر. اتأكد من النت وجرّب تاني.';
+            render();
+        });
     }
 
     boot();
