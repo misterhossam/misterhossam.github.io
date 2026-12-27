@@ -857,8 +857,35 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function loadExam() { return rpc('exam_info', { p_slug: EXAM_SLUG }); }
-    function checkPhone(phone) { return rpc('exam_check', { p_slug: EXAM_SLUG, p_phone: phone }); }
+    // بدء أو استكمال محاولة على السيرفر: وقت البداية والإجابات محفوظة هناك.
+    function checkPhone(phone) {
+        return rpc('exam_start', { p_slug: EXAM_SLUG, p_name: state.name || '', p_phone: phone })
+            .then(function (res) {
+                state.pendingStart = res || null;
+                if (res && res.ok === false) {
+                    var err = new Error(res.code || 'start_failed');
+                    err.code = res.code || 'start_failed';
+                    throw err;
+                }
+                return res;
+            });
+    }
+    function saveProgress(answers) {
+        if (!state.attemptId) return Promise.resolve(null);
+        return rpc('exam_save', { p_attempt: state.attemptId, p_answers: answers });
+    }
+    function finishAttempt(answers) {
+        if (!state.attemptId) return submitExam(state.name, state.phone, answers);
+        return rpc('exam_finish', { p_attempt: state.attemptId, p_answers: answers });
+    }
+    function logEvent(kind) {
+        if (!state.attemptId) return;
+        try {
+            rpc('exam_event', { p_attempt: state.attemptId, p_kind: kind }).catch(function () { /* تجاهل */ });
+        } catch (error) { /* تجاهل */ }
+    }
     function submitExam(name, phone, answers) {
+        if (state.attemptId) return rpc('exam_finish', { p_attempt: state.attemptId, p_answers: answers });
         return rpc('exam_submit', { p_slug: EXAM_SLUG, p_name: name, p_phone: phone, p_answers: answers });
     }
     function loadKey() { return rpc('exam_key', { p_slug: EXAM_SLUG }); }
@@ -931,7 +958,15 @@ body { margin: 0; background: #f0e8da; }
         score: null,
         total: TOTAL,
         busy: false,
-        message: ''
+        message: '',
+        attemptId: null,
+        deadlineAt: 0,
+        clockOffset: 0,
+        pendingStart: null,
+        resumed: false,
+        saveTimer: null,
+        saving: false,
+        savePending: false
     };
 
     var root = document.getElementById('app');
@@ -1001,6 +1036,7 @@ body { margin: 0; background: #f0e8da; }
             '<section class="ex-card ex-result">' +
                 '<p class="ex-result-eyebrow">التسليم مسجّل</p>' +
                 '<p class="ex-verdict">الرقم ده سلّم الامتحان قبل كده، ومينفعش يتقدّم تاني. لو في مشكلة في التسليم كلم المستر.</p>' +
+                (typeof state.score === 'number' ? '<p class="ex-verdict">درجتك: ' + ar(state.score) + ' من ' + ar(state.total || TOTAL) + '</p>' : '') +
                 '<div class="ex-actions">' +
                     '<a class="ex-btn ex-btn-gold" href="tel:' + TEACHER_PHONE + '">' + icon('phone', 'ex-icon-sm') + 'كلم المستر</a>' +
                 '</div>' +
@@ -1202,22 +1238,82 @@ body { margin: 0; background: #f0e8da; }
         }
     }
 
+    function serverRemaining() {
+        if (!state.deadlineAt) return state.remaining;
+        var nowMs = Date.now() + state.clockOffset;
+        return Math.max(0, Math.round((state.deadlineAt - nowMs) / 1000));
+    }
+
+    function paintClock() {
+        var clock = document.getElementById('clock');
+        var clockTextEl = document.getElementById('clock-text');
+        if (clock && clockTextEl) {
+            clockTextEl.textContent = clockText(state.remaining);
+            clock.setAttribute('data-low', state.remaining <= 120 ? 'true' : 'false');
+        }
+    }
+
     function startTicker() {
         stopTicker();
         ticker = window.setInterval(function () {
             if (state.phase !== 'quiz') { stopTicker(); return; }
-            state.remaining -= 1;
-            var clock = document.getElementById('clock');
-            var clockTextEl = document.getElementById('clock-text');
-            if (clock && clockTextEl) {
-                clockTextEl.textContent = clockText(state.remaining);
-                clock.setAttribute('data-low', state.remaining <= 120 ? 'true' : 'false');
-            }
+            state.remaining = serverRemaining();
+            paintClock();
+            if (state.attemptId && state.remaining > 0 && state.remaining % 25 === 0) flushSave();
             if (state.remaining <= 0) {
                 state.timedOut = true;
                 finish();
             }
         }, 1000);
+    }
+
+    function payloadAnswers() {
+        return QUESTIONS.map(function (item, i) {
+            var picked = state.answers[i];
+            return { id: item.id, answer: (picked === null || picked === undefined) ? null : picked };
+        });
+    }
+
+    function queueSave(delay) {
+        if (!state.attemptId) return;
+        if (state.saveTimer) window.clearTimeout(state.saveTimer);
+        state.saveTimer = window.setTimeout(function () { flushSave(); }, typeof delay === 'number' ? delay : 1200);
+    }
+
+    function flushSave() {
+        if (!state.attemptId || state.phase !== 'quiz') return Promise.resolve(null);
+        if (state.saving) { state.savePending = true; return Promise.resolve(null); }
+        state.saving = true;
+        return saveProgress(payloadAnswers()).then(function (res) {
+            state.saving = false;
+            if (state.savePending) { state.savePending = false; flushSave(); }
+            if (res && res.ok && res.closed) { state.remaining = 0; state.timedOut = true; finish(); return null; }
+            if (res && res.server_now) {
+                state.clockOffset = new Date(res.server_now).getTime() - Date.now();
+            }
+            if (res && res.ok && typeof res.remaining === 'number') {
+                state.remaining = res.remaining;
+                paintClock();
+            }
+            return res;
+        }).catch(function () {
+            state.saving = false;
+            state.savePending = true;
+            return null;
+        });
+    }
+
+    // حفظ أخير لحظة قفل الصفحة: بيتنفذ حتى لو الصفحة بتتقفل.
+    function saveBeacon() {
+        if (!state.attemptId || state.phase !== 'quiz') return;
+        try {
+            window.fetch(SUPABASE_URL + '/rest/v1/rpc/exam_save', {
+                method: 'POST',
+                headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_attempt: state.attemptId, p_answers: payloadAnswers() }),
+                keepalive: true
+            });
+        } catch (error) { /* تجاهل */ }
     }
 
     function bindIntro() {
@@ -1271,7 +1367,8 @@ body { margin: 0; background: #f0e8da; }
                     state.busy = false;
                     state.name = cleanName;
                     state.phone = cleanPhone;
-                    state.score = null;
+                    state.score = (res && typeof res.score === 'number') ? res.score : null;
+                    state.total = (res && res.total) ? res.total : TOTAL;
                     state.phase = 'already';
                     loadKeySubmitted(cleanPhone).then(function (keyRes) {
                         state.key = (keyRes && keyRes.ok && keyRes.items) ? keyRes.items : null;
@@ -1297,6 +1394,7 @@ body { margin: 0; background: #f0e8da; }
             button.addEventListener('click', function () {
                 var value = Number(button.getAttribute('data-value'));
                 state.answers[state.index] = value;
+                queueSave(500);
                 if (state.index + 1 < QUESTIONS.length) {
                     state.index += 1;
                     render();
@@ -1313,18 +1411,48 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function beginQuiz(cleanName, cleanPhone) {
+        var res = state.pendingStart || {};
         state.name = cleanName;
         state.phone = cleanPhone;
-        state.answers = QUESTIONS.map(function () { return null; });
-        state.index = 0;
-        state.remaining = TIME_LIMIT;
+        state.attemptId = res.attempt || null;
+        state.resumed = !!res.resumed;
         state.timedOut = false;
         state.score = null;
+        state.answers = QUESTIONS.map(function (item) {
+            var saved = null;
+            if (res.answers && res.answers.length) {
+                for (var k = 0; k < res.answers.length; k += 1) {
+                    if (String(res.answers[k].id) === String(item.id)) {
+                        var v = res.answers[k].answer;
+                        saved = (v === null || v === undefined) ? null : Number(v);
+                    }
+                }
+            }
+            return (saved === null || isNaN(saved)) ? null : saved;
+        });
+        state.index = QUESTIONS.length - 1;
+        for (var i = 0; i < state.answers.length; i += 1) {
+            if (state.answers[i] === null) { state.index = i; break; }
+        }
+        state.deadlineAt = res.deadline_at ? new Date(res.deadline_at).getTime() : 0;
+        if (res.server_now) state.clockOffset = new Date(res.server_now).getTime() - Date.now();
+        state.remaining = (typeof res.remaining === 'number') ? res.remaining : TIME_LIMIT;
+        if (state.deadlineAt) state.remaining = serverRemaining();
         state.phase = 'quiz';
         saveStored({ name: cleanName, phone: cleanPhone, lastScore: stored.lastScore });
         render();
         scrollTop();
         startTicker();
+        if (state.resumed) {
+            var host = document.getElementById('body');
+            if (host && !document.getElementById('resume-note')) {
+                var note = document.createElement('p');
+                note.id = 'resume-note';
+                note.className = 'ex-note';
+                note.textContent = 'كمّلت من مكانك — إجاباتك اللي فاتت محفوظة، وفاضل لك ' + clockText(state.remaining) + '.';
+                host.insertBefore(note, host.firstChild);
+            }
+        }
     }
 
     function finish() {
@@ -1334,11 +1462,8 @@ body { margin: 0; background: #f0e8da; }
         state.phase = 'submitting';
         render();
         scrollTop();
-        var payload = QUESTIONS.map(function (item, i) {
-            var picked = state.answers[i];
-            return { id: item.id, answer: (picked === null || picked === undefined) ? null : picked };
-        });
-        submitExam(state.name, state.phone, payload).then(function (res) {
+        var payload = payloadAnswers();
+        finishAttempt(payload).then(function (res) {
             state.busy = false;
             if (!res || res.ok !== true) {
                 state.phase = 'error';
@@ -1352,7 +1477,7 @@ body { margin: 0; background: #f0e8da; }
             state.total = res.total || TOTAL;
             stored.lastScore = res.score;
             saveStored({ name: state.name, phone: state.phone, lastScore: res.score });
-            var nextPhase = res.already ? 'already' : 'result';
+            var nextPhase = (res.already && !res.auto) ? 'already' : 'result';
             loadKeySubmitted(state.phone).then(function (keyRes) {
                 state.key = (keyRes && keyRes.ok && keyRes.items) ? keyRes.items : null;
             }).catch(function () {
@@ -1442,6 +1567,22 @@ body { margin: 0; background: #f0e8da; }
             render();
         });
     }
+
+    window.addEventListener('offline', function () { logEvent('offline'); });
+    window.addEventListener('online', function () {
+        logEvent('online');
+        if (state.phase === 'quiz') flushSave();
+    });
+    document.addEventListener('visibilitychange', function () {
+        if (state.phase !== 'quiz') return;
+        if (document.visibilityState === 'hidden') { logEvent('hidden'); flushSave(); }
+        else { logEvent('back'); flushSave(); }
+    });
+    window.addEventListener('pagehide', function () {
+        if (state.phase !== 'quiz') return;
+        logEvent('pagehide');
+        saveBeacon();
+    });
 
     boot();
 })();
