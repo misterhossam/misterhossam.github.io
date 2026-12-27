@@ -807,8 +807,14 @@ body { margin: 0; background: #f0e8da; }
 
     function loadExam() { return rpc('exam_info', { p_slug: EXAM_SLUG }); }
     // بدء أو استكمال محاولة على السيرفر: وقت البداية والإجابات محفوظة هناك.
+    function currentName() {
+        var el = document.getElementById('f-name');
+        var raw = (state.name && state.name.trim()) ? state.name : (el && el.value ? el.value : '');
+        return String(raw || '').trim().replace(/\s+/g, ' ');
+    }
+
     function checkPhone(phone) {
-        return rpc('exam_start', { p_slug: EXAM_SLUG, p_name: state.name || '', p_phone: phone })
+        return rpc('exam_start', { p_slug: EXAM_SLUG, p_name: currentName(), p_phone: phone })
             .then(function (res) {
                 state.pendingStart = res || null;
                 if (res && res.ok === false) {
