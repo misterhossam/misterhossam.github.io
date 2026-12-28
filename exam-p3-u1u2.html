@@ -1025,7 +1025,7 @@ body { margin: 0; background: #f0e8da; }
     // بدء أو استكمال محاولة على السيرفر: وقت البداية والإجابات محفوظة هناك.
     function currentName() {
         var el = document.getElementById('f-name');
-        var raw = (state.name && state.name.trim()) ? state.name : (el && el.value ? el.value : '');
+        var raw = (el && el.value && el.value.trim()) ? el.value : ((state.name && state.name.trim()) ? state.name : '');
         return String(raw || '').trim().replace(/\s+/g, ' ');
     }
 
