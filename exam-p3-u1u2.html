@@ -1559,7 +1559,19 @@ body { margin: 0; background: #f0e8da; }
                 }
                 state.busy = false;
                 beginQuiz(cleanName, cleanPhone);
-            }).catch(function () {
+            }).catch(function (err) {
+                if (err && err.code === 'name_used') {
+                    state.busy = false;
+                    startBtn.disabled = false;
+                    startBtn.innerHTML = 'ابدأ الامتحان';
+                    state.name = cleanName;
+                    state.phone = cleanPhone;
+                    state.alreadyKind = 'name';
+                    state.phase = 'already';
+                    render();
+                    scrollTop();
+                    return;
+                }
                 fail('مش قادر أتأكد من الرقم دلوقتي — اتأكد من النت وجرّب تاني.', phoneInput);
             });
         }
