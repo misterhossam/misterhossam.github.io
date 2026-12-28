@@ -1060,6 +1060,8 @@ body { margin: 0; background: #f0e8da; }
         return rpc('exam_submit', { p_slug: EXAM_SLUG, p_name: name, p_phone: phone, p_answers: answers });
     }
     function loadKey() { return rpc('exam_key', { p_slug: EXAM_SLUG }); }
+    // الإجابات والشرح بتتاح للطالب بمجرد ما يسلّم (بشرط إن رقمه مسجّل في التسليم).
+    function loadReview(phone) { return rpc('exam_review', { p_slug: EXAM_SLUG, p_phone: phone }); }
 
     // ترتيب الاختيارات بيتلخبط لكل طالب مرة واحدة أول ما الصفحة تفتح،
     // والإجابة الصح بتتنقل مع اختيارها. صح/غلط ترتيبها ثابت.
@@ -1197,9 +1199,7 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function answersNote() {
-        if (state.info && state.info.answers_visible) return '';
-        var when = state.info ? ' — ' + dateText(state.info.closes_at) : '';
-        return '<p class="ex-note">الإجابات الصح والشرح هيظهروا للكل بعد ما الامتحان يقفل' + when + '.</p>';
+        return '';
     }
 
     function alreadyHtml() {
@@ -1214,6 +1214,7 @@ body { margin: 0; background: #f0e8da; }
                     '<a class="ex-btn ex-btn-gold" href="tel:' + TEACHER_PHONE + '">' + icon('phone', 'ex-icon-sm') + 'كلم المستر</a>' +
                 '</div>' +
             '</section>' +
+            (state.key ? reviewHtml(state.answers && state.answers.length ? state.answers : null, state.key) : '') +
             '<div class="ex-sign"><span class="ex-sign-label">إعداد</span><span class="ex-sign-name">' + TEACHER_NAME + '</span><a class="ex-sign-phone" href="tel:' + TEACHER_PHONE + '"><bdi>' + TEACHER_PHONE + '</bdi></a></div>' +
             footerHtml();
     }
@@ -1269,7 +1270,7 @@ body { margin: 0; background: #f0e8da; }
                 '<p class="ex-lesson-sub">' + LESSON_SUB + '</p>' +
                 '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال على الوحدة الأولى والوحدة الثانية: ' + ar(MCQ_COUNT) + ' اختيار من متعدد و' + ar(TF_COUNT) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك.</p>' +
                 '<p class="ex-note">معاك ' + ar(TIME_LIMIT / 60) + ' دقيقة تبدأ من أول ما تفتح الأسئلة، والوقت بيكمل لو خرجت ورجعت. لما الوقت يخلص، اللي جاوبته بيتسلّم لوحده.</p>' +
-                (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل رقم موبايل. الإجابات والشرح يظهروا بعد القفل.</p>' : '') +
+                (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل اسم ورقم موبايل، والإجابات والشرح بيظهروا لك بعد التسليم على طول.</p>' : '') +
             '</section>' +
             '<section class="ex-card ex-form">' +
                 '<h3 class="ex-card-title">اكتب اسمك ورقمك</h3>' +
@@ -1367,9 +1368,7 @@ body { margin: 0; background: #f0e8da; }
         var score = typeof state.score === 'number' ? state.score : 0;
         var total = state.total || TOTAL;
         var unanswered = state.answers.filter(function (a) { return a === null || a === undefined; }).length;
-        var review = (state.info && state.info.answers_visible && state.key)
-            ? reviewHtml(state.answers, state.key)
-            : answersNote();
+        var review = state.key ? reviewHtml(state.answers, state.key) : answersNote();
         return '' +
             stripHtml() +
             '<section class="ex-card ex-result">' +
@@ -1552,9 +1551,24 @@ body { margin: 0; background: #f0e8da; }
                     state.phone = cleanPhone;
                     state.score = (res && typeof res.score === 'number') ? res.score : null;
                     state.total = (res && res.total) ? res.total : TOTAL;
+                    if (res && res.answers && res.answers.length) {
+                        state.answers = QUESTIONS.map(function (item) {
+                            var saved = null;
+                            for (var k = 0; k < res.answers.length; k += 1) {
+                                if (String(res.answers[k].id) === String(item.id)) {
+                                    var v = res.answers[k].answer;
+                                    saved = (v === null || v === undefined) ? null : Number(v);
+                                }
+                            }
+                            return (saved === null || isNaN(saved)) ? null : saved;
+                        });
+                    }
                     state.phase = 'already';
                     render();
                     scrollTop();
+                    loadReview(cleanPhone).then(function (rev) {
+                        if (rev && rev.ok && rev.items) { state.key = rev.items; render(); }
+                    }).catch(function () { /* تجاهل */ });
                     return;
                 }
                 state.busy = false;
@@ -1664,6 +1678,10 @@ body { margin: 0; background: #f0e8da; }
             state.score = res.score;
             state.total = res.total || TOTAL;
             state.phase = (res.already && !res.auto) ? 'already' : 'result';
+            loadReview(state.phone).then(function (rev) {
+                if (rev && rev.ok && rev.items) { state.key = rev.items; }
+                render();
+            }).catch(function () { /* الإجابات هتيجي في المحاولة الجاية */ });
             stored.lastScore = res.score;
             saveStored({ name: state.name, phone: state.phone, lastScore: res.score });
             render();
