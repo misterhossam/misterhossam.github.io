@@ -582,7 +582,7 @@ body { margin: 0; background: #f0e8da; }
     var MCQ_COUNT = 25;
     var TF_COUNT = 5;
     var TOTAL = MCQ_COUNT + TF_COUNT;
-    var TIME_LIMIT = 7 * 24 * 60 * 60;
+    var TIME_LIMIT = 30 * 60;
     var STORE_KEY = 'exam-unit-1.v1';
     // DRAFT: الأسئلة اللي تحت مكانها مؤقت لحد ما الأسئلة النهائية توصل.
     // البيلد بيرفض يطلع نسخة للنشر طول ما دي true.
@@ -1206,7 +1206,9 @@ body { margin: 0; background: #f0e8da; }
         return stripHtml() +
             '<section class="ex-card ex-result">' +
                 '<p class="ex-result-eyebrow">التسليم مسجّل</p>' +
-                '<p class="ex-verdict">الرقم ده سلّم الامتحان قبل كده، ومينفعش يتقدّم تاني. لو في مشكلة في التسليم كلم المستر.</p>' +
+                '<p class="ex-verdict">' + (state.alreadyKind === 'name'
+                    ? 'الاسم ده مسجّل قبل كده برقم تاني، والامتحان بيتسلّم مرة واحدة. لو في مشكلة في التسليم كلم المستر.'
+                    : 'الاسم أو الرقم ده سلّم الامتحان قبل كده، ومينفعش يتقدّم تاني. لو في مشكلة في التسليم كلم المستر.') + '</p>' +
                 (typeof state.score === 'number' ? '<p class="ex-verdict">درجتك: ' + ar(state.score) + ' من ' + ar(state.total || TOTAL) + '</p>' : '') +
                 '<div class="ex-actions">' +
                     '<a class="ex-btn ex-btn-gold" href="tel:' + TEACHER_PHONE + '">' + icon('phone', 'ex-icon-sm') + 'كلم المستر</a>' +
@@ -1261,11 +1263,12 @@ body { margin: 0; background: #f0e8da; }
                 '<div class="ex-chips">' +
                     '<span class="ex-chip">' + icon('exam', 'ex-icon-sm') + 'امتحان الوحدة</span>' +
                     '<span class="ex-chip">' + icon('list', 'ex-icon-sm') + ar(TOTAL) + ' سؤال</span>' +
-                    '<span class="ex-chip">' + icon('clock', 'ex-icon-sm') + 'مفتوح أسبوع</span>' +
+                    '<span class="ex-chip">' + icon('clock', 'ex-icon-sm') + ar(TIME_LIMIT / 60) + ' دقيقة</span>' +
                 '</div>' +
                 '<h2 class="ex-lesson-title">' + LESSON_TITLE + '</h2>' +
                 '<p class="ex-lesson-sub">' + LESSON_SUB + '</p>' +
                 '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال على الوحدة الأولى والوحدة الثانية: ' + ar(MCQ_COUNT) + ' اختيار من متعدد و' + ar(TF_COUNT) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك.</p>' +
+                '<p class="ex-note">معاك ' + ar(TIME_LIMIT / 60) + ' دقيقة تبدأ من أول ما تفتح الأسئلة، والوقت بيكمل لو خرجت ورجعت. لما الوقت يخلص، اللي جاوبته بيتسلّم لوحده.</p>' +
                 (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل رقم موبايل. الإجابات والشرح يظهروا بعد القفل.</p>' : '') +
             '</section>' +
             '<section class="ex-card ex-form">' +
@@ -1318,6 +1321,7 @@ body { margin: 0; background: #f0e8da; }
                 '<div class="ex-quiz-head">' +
                     '<div class="ex-quiz-meta">' +
                         '<span class="ex-quiz-count">السؤال ' + ar(done) + ' من ' + ar(QUESTIONS.length) + '</span>' +
+                        '<span class="ex-clock" id="clock" data-low="' + (state.remaining <= 120 ? 'true' : 'false') + '">' + icon('clock') + '<span id="clock-text">' + clockText(state.remaining) + '</span></span>' +
                     '</div>' +
                     '<div class="ex-progress" aria-hidden="true"><span style="width:' + (done / QUESTIONS.length * 100) + '%"></span></div>' +
                 '</div>' +
@@ -1373,7 +1377,7 @@ body { margin: 0; background: #f0e8da; }
                 ringHtml(score, total) +
                 (state.name ? '<p class="ex-result-name">' + esc(state.name) + '</p>' : '') +
                 '<p class="ex-verdict">' + verdict(score) + '</p>' +
-                (state.timedOut && unanswered > 0 ? '<p class="ex-note">خلص الوقت، و' + ar(unanswered) + ' سؤال ما اتجاوبوش واتحسبوا غلط.</p>' : '') +
+                (state.timedOut ? '<p class="ex-note">انتهى الوقت — اتسلّم اللي جاوبته تلقائيًا' + (unanswered > 0 ? '، و' + ar(unanswered) + ' سؤال ما اتجاوبوش واتحسبوا غلط.' : '.') + '</p>' : '') +
                 '<div class="ex-actions">' +
                     '<a class="ex-btn ex-btn-gold" href="' + esc(shareHref()) + '" target="_blank" rel="noopener noreferrer">' + icon('share', 'ex-icon-sm') + 'ابعت على واتساب</a>' +
                 '</div>' +
@@ -1532,6 +1536,16 @@ body { margin: 0; background: #f0e8da; }
             startBtn.disabled = true;
             startBtn.innerHTML = 'بنتأكد من الرقم…';
             checkPhone(cleanPhone).then(function (res) {
+                if (res && res.code === 'name_used') {
+                    state.busy = false;
+                    state.name = cleanName;
+                    state.phone = cleanPhone;
+                    state.alreadyKind = 'name';
+                    state.phase = 'already';
+                    render();
+                    scrollTop();
+                    return;
+                }
                 if (res && res.already) {
                     state.busy = false;
                     state.name = cleanName;
@@ -1611,7 +1625,7 @@ body { margin: 0; background: #f0e8da; }
                 var note = document.createElement('p');
                 note.id = 'resume-note';
                 note.className = 'ex-note';
-                note.textContent = 'كمّلت من مكانك — إجاباتك اللي فاتت محفوظة.';
+                note.textContent = 'كمّلت من مكانك — إجاباتك اللي فاتت محفوظة، وفاضل لك ' + clockText(state.remaining) + '.';
                 host.insertBefore(note, host.firstChild);
             }
         }
