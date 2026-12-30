@@ -1115,6 +1115,7 @@ body { margin: 0; background: #f0e8da; }
         return rpc('exam_submit', { p_slug: EXAM_SLUG, p_name: name, p_phone: phone, p_answers: answers });
     }
     function loadKey() { return rpc('exam_key', { p_slug: EXAM_SLUG }); }
+    function loadReview(phone) { return rpc('exam_review', { p_slug: EXAM_SLUG, p_phone: phone }); }
 
     // ترتيب الاختيارات بيتلخبط لكل طالب مرة واحدة أول ما الصفحة تفتح،
     // والإجابة الصح بتتنقل مع اختيارها. صح/غلط ترتيبها ثابت.
@@ -1321,7 +1322,7 @@ body { margin: 0; background: #f0e8da; }
                 '<h2 class="ex-lesson-title">' + LESSON_TITLE + '</h2>' +
                 '<p class="ex-lesson-sub">' + LESSON_SUB + '</p>' +
                 '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال: ' + ar(MCQ_COUNT) + ' اختيار من متعدد و' + ar(TF_COUNT) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك.</p>' +
-                (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل رقم موبايل. الإجابات والشرح يظهروا بعد القفل.</p>' : '') +
+                (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل رقم موبايل. الإجابات والشرح بيظهروا بعد التسليم على طول.</p>' : '') +
             '</section>' +
             '<section class="ex-card ex-form">' +
                 '<h3 class="ex-card-title">اكتب اسمك ورقمك</h3>' +
@@ -1419,7 +1420,7 @@ body { margin: 0; background: #f0e8da; }
         var score = typeof state.score === 'number' ? state.score : 0;
         var total = state.total || TOTAL;
         var unanswered = state.answers.filter(function (a) { return a === null || a === undefined; }).length;
-        var review = (state.info && state.info.answers_visible && state.key)
+        var review = state.key
             ? reviewHtml(state.answers, state.key)
             : answersNote();
         return '' +
@@ -1595,6 +1596,10 @@ body { margin: 0; background: #f0e8da; }
                     state.score = (res && typeof res.score === 'number') ? res.score : null;
                     state.total = (res && res.total) ? res.total : TOTAL;
                     state.phase = 'already';
+                    loadReview(cleanPhone).then(function (rev) {
+                        if (rev && rev.ok && rev.items) { state.key = rev.items; }
+                        render();
+                    }).catch(function () { /* تجاهل */ });
                     render();
                     scrollTop();
                     return;
@@ -1694,6 +1699,10 @@ body { margin: 0; background: #f0e8da; }
             state.score = res.score;
             state.total = res.total || TOTAL;
             state.phase = (res.already && !res.auto) ? 'already' : 'result';
+            loadReview(state.phone).then(function (rev) {
+                if (rev && rev.ok && rev.items) { state.key = rev.items; }
+                render();
+            }).catch(function () { /* تجاهل */ });
             stored.lastScore = res.score;
             saveStored({ name: state.name, phone: state.phone, lastScore: res.score });
             render();
