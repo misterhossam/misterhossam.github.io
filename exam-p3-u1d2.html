@@ -1097,13 +1097,13 @@ body { margin: 0; background: #f0e8da; }
         return '' +
             '<section class="ex-card ex-lesson">' +
                 '<div class="ex-chips">' +
-                    '<span class="ex-chip">' + icon('exam', 'ex-icon-sm') + 'امتحان شامل</span>' +
+                    '<span class="ex-chip">' + icon('exam', 'ex-icon-sm') + 'امتحان درس</span>' +
                     '<span class="ex-chip">' + icon('list', 'ex-icon-sm') + ar(TOTAL) + ' سؤال</span>' +
                     '<span class="ex-chip">' + icon('clock', 'ex-icon-sm') + ar(TIME_LIMIT / 60) + ' دقيقة</span>' +
                 '</div>' +
                 '<h2 class="ex-lesson-title">' + LESSON_TITLE + '</h2>' +
                 '<p class="ex-lesson-sub">' + LESSON_SUB + '</p>' +
-                '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال على منهج الترم الأول كله: ' + ar(MCQ_COUNT) + ' اختيار من متعدد و' + ar(TF_COUNT) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك.</p>' +
+                '<p class="ex-lesson-intro">امتحان من ' + ar(TOTAL) + ' سؤال على الدرس الثاني من الوحدة الأولى: ' + ar(MCQ_COUNT) + ' اختيار من متعدد و' + ar(TF_COUNT) + ' صح وغلط. اكتب اسمك ورقمك وابدأ، وفي الآخر هتشوف درجتك.</p>' +
                 '<p class="ex-note">معاك ' + ar(TIME_LIMIT / 60) + ' دقيقة تبدأ من أول ما تفتح الأسئلة، والوقت بيكمل لو خرجت ورجعت. لما الوقت يخلص، اللي جاوبته بيتسلّم لوحده.</p>' +
                 (closes ? '<p class="ex-note">الامتحان مفتوح لحد ' + closes + '، وتسليم واحد بس لكل اسم ورقم موبايل، والإجابات والشرح بيظهروا لك بعد التسليم على طول.</p>' : '') +
             '</section>' +
