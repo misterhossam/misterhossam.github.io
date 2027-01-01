@@ -1125,6 +1125,94 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function loadExam() { return rpc('exam_info', { p_slug: EXAM_SLUG }); }
+
+    function entryState() { return rpc('exam_entry_state', { p_slug: EXAM_SLUG }); }
+
+    function entryClosedHtml() {
+        return stripHtml() +
+            '<section class="ex-card ex-form">' +
+                '<h3 class="ex-card-title">التسليم مقفول حاليًا</h3>' +
+                '<p class="ex-note">التسليم على الامتحان ده اتقفل. لو كنت بدأت الامتحان قبل القفل، اكتب اسمك ورقمك هنا وهتكمل من مكانك.</p>' +
+                '<div class="ex-fields">' +
+                    '<label class="ex-field"><span class="ex-field-label">الاسم</span><input class="ex-input" id="f-name2" type="text" autocomplete="name" value="' + esc(state.name || '') + '"></label>' +
+                    '<label class="ex-field"><span class="ex-field-label">رقم الموبايل</span><input class="ex-input" id="f-phone2" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr" value="' + esc(state.phone || '') + '"></label>' +
+                '</div>' +
+                '<p class="ex-error" id="f-error2" role="alert" hidden></p>' +
+                '<button type="button" class="ex-btn ex-btn-gold ex-btn-block" id="btn-continue">كمّل الامتحان</button>' +
+            '</section>' +
+            footerHtml();
+    }
+
+    function bindEntryClosed() {
+        var nameEl = document.getElementById('f-name2');
+        var phoneEl = document.getElementById('f-phone2');
+        var btn = document.getElementById('btn-continue');
+        var errEl = document.getElementById('f-error2');
+        if (!phoneEl || !btn) return;
+        btn.addEventListener('click', function () {
+            var cleanName = (nameEl && nameEl.value ? nameEl.value : '').trim().replace(/\s+/g, ' ');
+            var phone = normalizePhone(phoneEl.value);
+            if (cleanName.length < 2) {
+                errEl.textContent = 'اكتب اسمك الأول.';
+                errEl.hidden = false;
+                return;
+            }
+            if (!phone) {
+                errEl.textContent = 'رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ ٠١.';
+                errEl.hidden = false;
+                return;
+            }
+            errEl.hidden = true;
+            state.name = cleanName;
+            state.phone = phone;
+            btn.disabled = true;
+            btn.textContent = 'بنتأكد…';
+            checkPhone(phone).then(function (res) {
+                btn.disabled = false;
+                btn.textContent = 'كمّل الامتحان';
+                if (res && res.already) {
+                    state.score = (typeof res.score === 'number') ? res.score : null;
+                    state.total = res.total || TOTAL;
+                    if (res.answers && res.answers.length) {
+                        state.answers = QUESTIONS.map(function (item) {
+                            var saved = null;
+                            for (var k = 0; k < res.answers.length; k += 1) {
+                                if (String(res.answers[k].id) === String(item.id)) {
+                                    var v = res.answers[k].answer;
+                                    saved = (v === null || v === undefined) ? null : Number(v);
+                                }
+                            }
+                            return (saved === null || isNaN(saved)) ? null : saved;
+                        });
+                    }
+                    state.phase = 'already';
+                    render();
+                    scrollTop();
+                    loadReview(phone).then(function (rev) {
+                        if (rev && rev.ok && rev.items) { state.key = rev.items; render(); }
+                    }).catch(function () { /* تجاهل */ });
+                    return;
+                }
+                beginQuiz(cleanName, phone);
+            }).catch(function (e) {
+                btn.disabled = false;
+                btn.textContent = 'كمّل الامتحان';
+                if (e && e.code === 'entry_closed') {
+                    errEl.textContent = 'مفيش محاولة شغالة بالرقم ده. التسليم مقفول حاليًا، كلم المستر لو محتاج تدخل.';
+                    errEl.hidden = false;
+                    return;
+                }
+                if (e && e.code === 'name_used') {
+                    state.alreadyKind = 'name';
+                    state.phase = 'already';
+                    render();
+                    return;
+                }
+                errEl.textContent = 'مش قادر أتأكد من الرقم دلوقتي — اتأكد من النت وجرّب تاني.';
+                errEl.hidden = false;
+            });
+        });
+    }
     // بدء أو استكمال محاولة على السيرفر: وقت البداية والإجابات محفوظة هناك.
     function currentName() {
         var el = document.getElementById('f-name');
@@ -1133,7 +1221,7 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function checkPhone(phone) {
-        return rpc('exam_start', { p_slug: EXAM_SLUG, p_name: currentName(), p_phone: phone })
+        return rpc('exam_start2', { p_slug: EXAM_SLUG, p_name: currentName(), p_phone: phone })
             .then(function (res) {
                 state.pendingStart = res || null;
                 if (res && res.ok === false) {
@@ -1782,6 +1870,15 @@ body { margin: 0; background: #f0e8da; }
                 state.busy = false;
                 beginQuiz(cleanName, cleanPhone);
             }).catch(function (err) {
+                if (err && err.code === 'entry_closed') {
+                    state.busy = false;
+                    startBtn.disabled = false;
+                    startBtn.innerHTML = 'ابدأ الامتحان';
+                    state.phase = 'entryclosed';
+                    render();
+                    scrollTop();
+                    return;
+                }
                 if (err && err.code === 'name_used') {
                     state.busy = false;
                     startBtn.disabled = false;
@@ -1961,6 +2058,7 @@ body { margin: 0; background: #f0e8da; }
         var html;
         if (state.phase === 'loading') html = loadingHtml();
         else if (state.phase === 'notopen') html = notOpenHtml();
+        else if (state.phase === 'entryclosed') html = entryClosedHtml();
         else if (state.phase === 'closed') html = closedHtml();
         else if (state.phase === 'intro') html = introHtml();
         else if (state.phase === 'quiz') html = quizHtml();
@@ -1975,6 +2073,7 @@ body { margin: 0; background: #f0e8da; }
         else if (state.phase === 'quiz') bindQuiz();
         else if (state.phase === 'presubmit') bindPresubmit();
         else if (state.phase === 'result') drawRing();
+        else if (state.phase === 'entryclosed') bindEntryClosed();
         else if (state.phase === 'error') bindRetry();
     }
 
@@ -2005,8 +2104,18 @@ body { margin: 0; background: #f0e8da; }
                 render();
                 return;
             }
-            state.phase = 'intro';
-            render();
+            entryState().then(function (es) {
+                if (es && es.entry_closed) {
+                    state.phase = 'entryclosed';
+                    render();
+                    return;
+                }
+                state.phase = 'intro';
+                render();
+            }).catch(function () {
+                state.phase = 'intro';
+                render();
+            });
         }).catch(function () {
             state.phase = 'error';
             state.message = 'الصفحة مش قادرة توصل للسيرفر. اتأكد من النت وجرّب تاني.';
