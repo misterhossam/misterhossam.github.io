@@ -357,6 +357,8 @@ body { margin: 0; background: #f0e8da; }
 .ex-nav { display: flex; gap: 10px; margin-top: 16px; }
 .ex-nav .ex-btn { flex: 1 1 0; margin-top: 0; }
 .ex-nav-btn[disabled] { opacity: 0.42; cursor: default; box-shadow: none; }
+.ex-warn { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f9e7e4; color: var(--ex-red); font-size: 13px; font-weight: 700; line-height: 1.6; text-align: center; }
+.ex-answers-list.is-nudge { box-shadow: 0 0 0 2px rgba(196, 84, 64, 0.45); border-radius: 16px; }
 .ex-answered-count { margin: 12px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--ex-ink-2); }
 .ex-pre-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ex-pre-item { margin: 0; padding: 0; }
@@ -1323,10 +1325,18 @@ body { margin: 0; background: #f0e8da; }
                     '<button type="button" class="ex-btn ex-btn-outline ex-nav-btn" id="btn-back"' + (state.index > 0 ? '' : ' disabled') + '>' + icon('arrow', 'ex-icon-sm') + 'السؤال اللي فات</button>' +
                     '<button type="button" class="ex-btn ex-btn-gold ex-nav-btn" id="btn-next">' + (state.index + 1 < QUESTIONS.length ? 'السؤال اللي بعده' : 'المراجعة والتسليم') + icon('arrow', 'ex-icon-sm ex-btn-flip') + '</button>' +
                 '</div>' +
+                '<p class="ex-warn" id="answer-warn" hidden>لازم تختار إجابة للسؤال ده الأول قبل ما تروح للسؤال اللي بعده.</p>' +
                 '<p class="ex-answered-count" id="answered-count">' + answeredText() + '</p>' +
                 (state.index + 1 < QUESTIONS.length ? '<button type="button" class="ex-link-btn" id="btn-review">مراجعة الإجابة والتسليم</button>' : '') +
             '</section>' +
             footerHtml();
+    }
+
+    function firstMissing() {
+        for (var i = 0; i < state.answers.length; i += 1) {
+            if (state.answers[i] === null || state.answers[i] === undefined) return i;
+        }
+        return -1;
     }
 
     function answeredText() {
@@ -1379,7 +1389,7 @@ body { margin: 0; background: #f0e8da; }
                     : 'جاوبت كل الأسئلة. اضغط على أي سؤال لو عايز ترجع له وتعدّل إجابته.') + '</p>' +
                 '<ol class="ex-pre-list">' + items + '</ol>' +
                 '<div class="ex-actions">' +
-                    '<button type="button" class="ex-btn ex-btn-gold" id="btn-submit-final">تسليم الامتحان' + icon('arrow', 'ex-icon-sm ex-btn-flip') + '</button>' +
+                    '<button type="button" class="ex-btn ex-btn-gold" id="btn-submit-final"' + (missing > 0 ? ' disabled' : '') + '>تسليم الامتحان' + icon('arrow', 'ex-icon-sm ex-btn-flip') + '</button>' +
                     '<button type="button" class="ex-btn ex-btn-outline" id="btn-back-quiz">رجوع للأسئلة</button>' +
                 '</div>' +
                 '<p class="ex-note">بعد التسليم مش هتقدر تعدّل أي إجابة.</p>' +
@@ -1407,10 +1417,17 @@ body { margin: 0; background: #f0e8da; }
         var submit = document.getElementById('btn-submit-final');
         if (submit) submit.addEventListener('click', function () {
             var missing = state.answers.filter(function (a) { return a === null || a === undefined; }).length;
-            var msg = missing > 0
-                ? 'فاضل ' + ar(missing) + ' سؤال من غير إجابة وهيتحسبوا غلط. تسلّم كده؟'
-                : 'هتسلّم إجاباتك دلوقتي، ومش هتقدر تعدّل بعد كده. متأكد؟';
-            if (window.confirm(msg)) finish();
+            if (missing > 0) {
+                var first = firstMissing();
+                if (first >= 0) state.index = first;
+                state.phase = 'quiz';
+                render();
+                scrollTop();
+                var warn = document.getElementById('answer-warn');
+                if (warn) warn.hidden = false;
+                return;
+            }
+            if (window.confirm('هتسلّم إجاباتك دلوقتي، ومش هتقدر تعدّل بعد كده. متأكد؟')) finish();
         });
     }
 
@@ -1693,6 +1710,16 @@ body { margin: 0; background: #f0e8da; }
         });
         var next = document.getElementById('btn-next');
         if (next) next.addEventListener('click', function () {
+            if (state.answers[state.index] === null || state.answers[state.index] === undefined) {
+                var warn = document.getElementById('answer-warn');
+                if (warn) warn.hidden = false;
+                var list = root.querySelector('.ex-answers-list');
+                if (list) {
+                    list.classList.add('is-nudge');
+                    window.setTimeout(function () { list.classList.remove('is-nudge'); }, 1200);
+                }
+                return;
+            }
             if (state.index + 1 < QUESTIONS.length) {
                 state.index += 1;
                 render();
@@ -1705,6 +1732,15 @@ body { margin: 0; background: #f0e8da; }
         });
         var review = document.getElementById('btn-review');
         if (review) review.addEventListener('click', function () {
+            var missing = firstMissing();
+            if (missing >= 0) {
+                state.index = missing;
+                render();
+                scrollTop();
+                var warn = document.getElementById('answer-warn');
+                if (warn) warn.hidden = false;
+                return;
+            }
             state.phase = 'presubmit';
             render();
             scrollTop();
