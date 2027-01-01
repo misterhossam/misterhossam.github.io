@@ -349,6 +349,52 @@ body { margin: 0; background: #f0e8da; }
 }
 .ex-opt:hover .ex-opt-letter { background: #ecd9a3; color: var(--ex-navy); }
 .ex-opt-text { font-size: 16px; font-weight: 600; line-height: 1.6; }
+/* تنقّل بين الأسئلة + تحديد الإجابة + شاشة المراجعة قبل التسليم */
+.ex-opt.is-picked { border-color: var(--ex-gold); background: #fdf6e2; box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.35); }
+.ex-opt.is-picked .ex-opt-letter { background: var(--ex-gold); color: #fff; }
+.ex-opt.is-picked::after { content: '✓'; margin-inline-start: auto; color: var(--ex-gold); font-size: 17px; font-weight: 700; }
+.ex-opt.is-picked:hover { background: #fdf6e2; border-color: var(--ex-gold); }
+.ex-nav { display: flex; gap: 10px; margin-top: 16px; }
+.ex-nav .ex-btn { flex: 1 1 0; margin-top: 0; }
+.ex-nav-btn[disabled] { opacity: 0.42; cursor: default; box-shadow: none; }
+.ex-answered-count { margin: 12px 0 0; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--ex-ink-2); }
+.ex-pre-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ex-pre-item { margin: 0; padding: 0; }
+.ex-pre-btn {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 11px 12px;
+    border: 1.5px solid var(--ex-line);
+    border-radius: 12px;
+    background: #fffefb;
+    color: var(--ex-ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.ex-pre-btn:hover { border-color: #cfbd93; background: #fdf8ee; }
+.ex-pre-item.is-empty .ex-pre-btn { border-color: #dfa79e; background: #fdf3f1; }
+.ex-pre-n {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #f2ead9;
+    color: #7d6a42;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.ex-pre-item.is-empty .ex-pre-n { background: #f8e6e3; color: var(--ex-red); }
+.ex-pre-body { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; }
+.ex-pre-q { font-size: 13.5px; line-height: 1.6; color: var(--ex-ink); }
+.ex-pre-a { font-size: 12.5px; font-weight: 700; line-height: 1.6; color: var(--ex-teal); }
+.ex-pre-item.is-empty .ex-pre-a { color: var(--ex-red); }
+.ex-pre-go { flex: none; align-self: center; font-size: 11.5px; font-weight: 600; color: var(--ex-ink-2); }
 .ex-link-btn {
     display: inline-flex;
     align-items: center;
@@ -1138,12 +1184,12 @@ body { margin: 0; background: #f0e8da; }
             var text = item.options[canon];
             if (isTf) {
                 var mark = canon === 0 ? icon('check') : icon('cross');
-                return '<button type="button" class="ex-opt ex-opt-tf" data-kind="' + (canon === 0 ? 'true' : 'false') + '" data-value="' + canon + '">' +
+                return '<button type="button" class="ex-opt ex-opt-tf' + (state.answers[state.index] === canon ? ' is-picked' : '') + '" data-kind="' + (canon === 0 ? 'true' : 'false') + '" data-value="' + canon + '">' +
                     '<span class="ex-opt-mark">' + mark + '</span>' +
                     '<span class="ex-opt-text">' + text + '</span>' +
                 '</button>';
             }
-            return '<button type="button" class="ex-opt" data-value="' + canon + '">' +
+            return '<button type="button" class="ex-opt' + (state.answers[state.index] === canon ? ' is-picked' : '') + '" data-value="' + canon + '">' +
                 '<span class="ex-opt-letter">' + LETTERS[pos] + '</span>' +
                 '<span class="ex-opt-text">' + text + '</span>' +
             '</button>';
@@ -1160,9 +1206,99 @@ body { margin: 0; background: #f0e8da; }
                 '</div>' +
                 '<p class="ex-quiz-text">' + item.q + '</p>' +
                 '<div class="ex-answers-list' + (isTf ? ' ex-answers-tf' : '') + '">' + options + '</div>' +
-                (state.index > 0 ? '<button type="button" class="ex-link-btn" id="btn-back">رجوع للسؤال اللي فات</button>' : '') +
+                '<div class="ex-nav">' +
+                    '<button type="button" class="ex-btn ex-btn-outline ex-nav-btn" id="btn-back"' + (state.index > 0 ? '' : ' disabled') + '>' + icon('arrow', 'ex-icon-sm') + 'السؤال اللي فات</button>' +
+                    '<button type="button" class="ex-btn ex-btn-gold ex-nav-btn" id="btn-next">' + (state.index + 1 < QUESTIONS.length ? 'السؤال اللي بعده' : 'المراجعة والتسليم') + icon('arrow', 'ex-icon-sm ex-btn-flip') + '</button>' +
+                '</div>' +
+                '<p class="ex-answered-count" id="answered-count">' + answeredText() + '</p>' +
+                (state.index + 1 < QUESTIONS.length ? '<button type="button" class="ex-link-btn" id="btn-review">مراجعة الإجابة والتسليم</button>' : '') +
             '</section>' +
             footerHtml();
+    }
+
+    function answeredText() {
+        var n = 0;
+        for (var i = 0; i < state.answers.length; i += 1) {
+            if (state.answers[i] !== null && state.answers[i] !== undefined) n += 1;
+        }
+        return 'جاوبت ' + ar(n) + ' من ' + ar(QUESTIONS.length) + ' — تقدر ترجع لأي سؤال وتغيّر إجابتك قبل التسليم.';
+    }
+
+    function presubmitHtml() {
+        var items = QUESTIONS.map(function (item, i) {
+            var mine = state.answers[i];
+            var answered = !(mine === null || mine === undefined);
+            var text = '';
+            if (answered) {
+                if (item.type === 'tf') {
+                    text = item.options[mine];
+                } else {
+                    var letter = letterOf(i, mine);
+                    text = (letter ? letter + ') ' : '') + item.options[mine];
+                }
+            }
+            return '' +
+                '<li class="ex-pre-item ' + (answered ? 'is-answered' : 'is-empty') + '">' +
+                    '<button type="button" class="ex-pre-btn" data-jump="' + i + '">' +
+                        '<span class="ex-pre-n">' + ar(i + 1) + '</span>' +
+                        '<span class="ex-pre-body">' +
+                            '<span class="ex-pre-q">' + item.q + '</span>' +
+                            '<span class="ex-pre-a">' + (answered ? text : 'لسه من غير إجابة — اضغط هنا لتجاوبه') + '</span>' +
+                        '</span>' +
+                        '<span class="ex-pre-go">' + (answered ? 'تعديل' : 'جاوب') + '</span>' +
+                    '</button>' +
+                '</li>';
+        }).join('');
+        var missing = state.answers.filter(function (a) { return a === null || a === undefined; }).length;
+        return '' +
+            stripHtml() +
+            '<section class="ex-card ex-pre" data-step="review">' +
+                '<div class="ex-quiz-head">' +
+                    '<div class="ex-quiz-meta">' +
+                        '<span class="ex-quiz-count">مراجعة الإجابة قبل التسليم</span>' +
+                        '<span class="ex-clock" id="clock" data-low="' + (state.remaining <= 120 ? 'true' : 'false') + '">' + icon('clock') + '<span id="clock-text">' + clockText(state.remaining) + '</span></span>' +
+                    '</div>' +
+                    '<div class="ex-progress" aria-hidden="true"><span style="width:' + ((QUESTIONS.length - missing) / QUESTIONS.length * 100) + '%"></span></div>' +
+                '</div>' +
+                '<h3 class="ex-card-title">راجع إجاباتك قبل التسليم</h3>' +
+                '<p class="ex-note">' + (missing > 0
+                    ? 'فاضل ' + ar(missing) + ' سؤال من غير إجابة، ومتميزين بلون أحمر. اضغط على أي سؤال ترجع له وتعدّل إجابته.'
+                    : 'جاوبت كل الأسئلة. اضغط على أي سؤال لو عايز ترجع له وتعدّل إجابته.') + '</p>' +
+                '<ol class="ex-pre-list">' + items + '</ol>' +
+                '<div class="ex-actions">' +
+                    '<button type="button" class="ex-btn ex-btn-gold" id="btn-submit-final">تسليم الامتحان' + icon('arrow', 'ex-icon-sm ex-btn-flip') + '</button>' +
+                    '<button type="button" class="ex-btn ex-btn-outline" id="btn-back-quiz">رجوع للأسئلة</button>' +
+                '</div>' +
+                '<p class="ex-note">بعد التسليم مش هتقدر تعدّل أي إجابة.</p>' +
+            '</section>' +
+            footerHtml();
+    }
+
+    function bindPresubmit() {
+        root.querySelectorAll('.ex-pre-btn').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var jump = Number(button.getAttribute('data-jump'));
+                if (isNaN(jump)) return;
+                state.index = Math.max(0, Math.min(QUESTIONS.length - 1, jump));
+                state.phase = 'quiz';
+                render();
+                scrollTop();
+            });
+        });
+        var backQuiz = document.getElementById('btn-back-quiz');
+        if (backQuiz) backQuiz.addEventListener('click', function () {
+            state.phase = 'quiz';
+            render();
+            scrollTop();
+        });
+        var submit = document.getElementById('btn-submit-final');
+        if (submit) submit.addEventListener('click', function () {
+            var missing = state.answers.filter(function (a) { return a === null || a === undefined; }).length;
+            var msg = missing > 0
+                ? 'فاضل ' + ar(missing) + ' سؤال من غير إجابة وهيتحسبوا غلط. تسلّم كده؟'
+                : 'هتسلّم إجاباتك دلوقتي، ومش هتقدر تعدّل بعد كده. متأكد؟';
+            if (window.confirm(msg)) finish();
+        });
     }
 
     function reviewHtml(answers, keyItems) {
@@ -1262,7 +1398,7 @@ body { margin: 0; background: #f0e8da; }
     function startTicker() {
         stopTicker();
         ticker = window.setInterval(function () {
-            if (state.phase !== 'quiz') { stopTicker(); return; }
+            if (state.phase !== 'quiz' && state.phase !== 'presubmit') { stopTicker(); return; }
             state.remaining = serverRemaining();
             paintClock();
             if (state.attemptId && state.remaining > 0 && state.remaining % 25 === 0) flushSave();
@@ -1400,19 +1536,37 @@ body { margin: 0; background: #f0e8da; }
             button.addEventListener('click', function () {
                 var value = Number(button.getAttribute('data-value'));
                 state.answers[state.index] = value;
-                queueSave(500);
-                if (state.index + 1 < QUESTIONS.length) {
-                    state.index += 1;
-                    render();
-                } else {
-                    finish();
-                }
+                queueSave(400);
+                root.querySelectorAll('.ex-opt').forEach(function (b) { b.classList.remove('is-picked'); });
+                button.classList.add('is-picked');
+                var counter = document.getElementById('answered-count');
+                if (counter) counter.textContent = answeredText();
             });
         });
         var back = document.getElementById('btn-back');
         if (back) back.addEventListener('click', function () {
-            state.index = Math.max(0, state.index - 1);
+            if (state.index <= 0) return;
+            state.index -= 1;
             render();
+            scrollTop();
+        });
+        var next = document.getElementById('btn-next');
+        if (next) next.addEventListener('click', function () {
+            if (state.index + 1 < QUESTIONS.length) {
+                state.index += 1;
+                render();
+                scrollTop();
+            } else {
+                state.phase = 'presubmit';
+                render();
+                scrollTop();
+            }
+        });
+        var review = document.getElementById('btn-review');
+        if (review) review.addEventListener('click', function () {
+            state.phase = 'presubmit';
+            render();
+            scrollTop();
         });
     }
 
@@ -1526,6 +1680,7 @@ body { margin: 0; background: #f0e8da; }
         else if (state.phase === 'closed') html = closedHtml();
         else if (state.phase === 'intro') html = introHtml();
         else if (state.phase === 'quiz') html = quizHtml();
+        else if (state.phase === 'presubmit') html = presubmitHtml();
         else if (state.phase === 'submitting') html = submittingHtml();
         else if (state.phase === 'result') html = resultHtml();
         else if (state.phase === 'already') html = alreadyHtml();
@@ -1534,6 +1689,7 @@ body { margin: 0; background: #f0e8da; }
         heroEl.setAttribute('data-compact', (state.phase === 'intro' || state.phase === 'loading') ? 'false' : 'true');
         if (state.phase === 'intro') bindIntro();
         else if (state.phase === 'quiz') bindQuiz();
+        else if (state.phase === 'presubmit') bindPresubmit();
         else if (state.phase === 'result') drawRing();
         else if (state.phase === 'error') bindRetry();
     }
