@@ -54,6 +54,19 @@
     <div id="list"></div>
     <p class="msg hide" id="opMsg"></p>
   </section>
+
+  <section class="card hide" id="retakeCard">
+    <strong>السماح بمحاولة إضافية</strong>
+    <p class="s" style="font-size:12.5px;color:#5d6a70;margin:6px 0 12px">الطالب هيبدأ محاولة جديدة من الأول بالوقت الكامل، وسطره القديم بيفضل في النتايج.</p>
+    <label for="rExam">الامتحان</label>
+    <select id="rExam" style="width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fffefb"></select>
+    <div style="margin-top:12px">
+      <label for="rPhone">رقم الموبايل</label>
+      <input id="rPhone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx">
+    </div>
+    <div style="margin-top:12px"><button class="gold" id="btnGrant">اسمح بمحاولة إضافية</button></div>
+    <p class="msg hide" id="grantMsg"></p>
+  </section>
 </div>
 
 <script>
@@ -124,6 +137,13 @@ function renderList(items) {
   });
 }
 
+function fillExamSelect(items) {
+  var sel = document.getElementById('rExam');
+  sel.innerHTML = (items || []).map(function (it) {
+    return '<option value="' + esc(it.slug) + '">' + esc(it.title || it.slug) + '</option>';
+  }).join('');
+}
+
 function load() {
   return rpc('exam_admin_list', { p_pass: pass }).then(function (res) {
     if (!res || res.ok !== true) {
@@ -136,7 +156,9 @@ function load() {
     document.getElementById('loginMsg').classList.add('hide');
     document.getElementById('loginCard').classList.add('hide');
     document.getElementById('listCard').classList.remove('hide');
+    document.getElementById('retakeCard').classList.remove('hide');
     renderList(res.items);
+    fillExamSelect(res.items);
   }).catch(function () {
     var lm = document.getElementById('loginMsg');
     lm.textContent = 'مش قادر أوصل للسيرفر. اتأكد من النت.';
@@ -153,6 +175,30 @@ document.getElementById('btnLogin').addEventListener('click', function () {
 });
 
 document.getElementById('btnReload').addEventListener('click', function () { load(); });
+
+document.getElementById('btnGrant').addEventListener('click', function () {
+  var slug = document.getElementById('rExam').value;
+  var phone = document.getElementById('rPhone').value.trim();
+  var msg = document.getElementById('grantMsg');
+  if (!phone) {
+    msg.className = 'msg bad';
+    msg.textContent = 'اكتب رقم الموبايل.';
+    return;
+  }
+  rpc('exam_admin_grant_retake', { p_pass: pass, p_slug: slug, p_phone: phone }).then(function (res) {
+    if (!res || res.ok !== true) {
+      msg.className = 'msg bad';
+      msg.textContent = (res && res.code === 'bad_pass') ? 'كلمة السر غلط.' : 'مش قادر أنفّذ. جرّب تاني.';
+      return;
+    }
+    msg.className = 'msg good';
+    msg.textContent = 'اتسمح بمحاولة إضافية على ' + res.exam + ' للرقم ' + res.phone + '.';
+    document.getElementById('rPhone').value = '';
+  }).catch(function () {
+    msg.className = 'msg bad';
+    msg.textContent = 'مش قادر أوصل للسيرفر. اتأكد من النت.';
+  });
+});
 
 (function () {
   var saved = '';
