@@ -845,7 +845,7 @@ body { margin: 0; background: #f0e8da; }
     }
 
     function checkPhone(phone) {
-        return rpc('exam_start2', { p_slug: EXAM_SLUG, p_name: currentName(), p_phone: phone })
+        return rpc('exam_start3', { p_slug: EXAM_SLUG, p_name: currentName(), p_phone: phone })
             .then(function (res) {
                 state.pendingStart = res || null;
                 if (res && res.ok === false) {
